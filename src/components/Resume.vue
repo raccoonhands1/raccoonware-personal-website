@@ -14,22 +14,22 @@ const sections = {
     github: "https://github.com/raccoonhands1"
   },
   education: [
-    "Santa Clara High School graduate (4.0+ GPA)",
+    "Santa Clara High School graduate (4.2 GPA)",
     "Student at De Anza College (3.76 GPA as of transfer date)",
-    "Current Junior at UC Santa Cruz"
+    "Senior at UC Santa Cruz"
   ],
-  relevantCourses: [
-    "Data Structures and Algorithms",
-    "C++ (full series)",
-    "Discrete Math",
-    "Probability and Stats for Engineers", 
-    "x86 Processor Assembly Language",
-    "Python"
-  ],
+    relevantCourses: [
+        "Data Structures and Algorithms",
+        "C++ Full Series",
+        "x86 Processor Assembly Language",
+        "RISC-V Architecture",
+        "Intro to Machine Learning",
+        "Discrete Mathematics"
+    ],
   technicalSkills: [
-    "C++", "C#", "Javascript", "Python", "SQL", "OpenCV",
+    "C++", "C#", "Javascript / Typescript", "Python", "SQL", "OpenCV",
     "Robotics and Design", "MongoDB", "Docker", "ElectronJS",
-    "React", "Node", "Git", "Full-stack"
+    "React", "Node", "Git", "Full-stack", "Vue", "Linux"
   ],
   experience: [
     {
@@ -54,19 +54,23 @@ const sections = {
     }
   ],
   leadership: [
-    "Club founder and leader:",
-    "I created Project-Oriented Programming at De Anza College along with the help of some of my friends and an industry professional. I made about every mistake in the book from conception to now. For a long time it was a failure but I ended up turning it around and it became something I was proud of"
+    "Shortform Studio frontend lead -- ",
+    "A video editor for viral shortform content, built entirely in React with the capabilities of modern editors. I designed and built around 80% of the frontend with a team of 3 other professionals"
   ],
   achievements: [
+    "Berkeley Skydeck Pad 13 batch 20",
     "2nd place hackathon award winner at Berkeley Hackathon (NeuralNurse)",
     "Hardware track hackathon award winner at SF Hacks 2024 (CleanMars)",
     "Hackathon award winner at CloudFlare Hacks (Catchup)",
     "Professor's Recommendation (Merit) : Data Structures and Algorithms",
-    "Neurotech project highlight and college sponsor at Foothill and De Anza College"
+    "Finalist at UC Launch pitch competition",
+    "Neurotech project highlight and sponsor at Foothill and De Anza College"
   ],
   interests: [
-    "Industrial design",
-    "Medtech and Neurotech"
+    "machine learning and AI",
+    "medical technology and consumer medical products",
+    "mathematics",
+    "art"
   ]
 }
 
@@ -128,9 +132,10 @@ const showMore = ref(false)
       <div class="courses-list">
         <div v-for="course in sections.relevantCourses" 
              :key="course"
-             class="cs-checkbox">
-          <input type="checkbox" :id="course" checked="true">
-          <label :for="course" class="cs-checkbox__label">{{ course }}</label>
+             class="cs-checkbox"
+                >
+                    <input type="checkbox" :id="course" checked="true" disabled>
+          <label :for="course" class="cs-checkbox__label" :style="{cursor:'crosshair'}">{{ course }}</label>
         </div>
       </div>
     </div>
