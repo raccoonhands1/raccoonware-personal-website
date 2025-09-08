@@ -8,11 +8,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { onMounted, onBeforeUnmount } from "vue";
-import studio from '@theatre/studio'
 
 // Move all Three.js setup into onMounted lifecycle hook
 onMounted(() => {
-    studio.initialize()
     const container = document.getElementById("scene-container");
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(

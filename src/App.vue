@@ -4,8 +4,8 @@
 </template>
   
 <script setup>
-    import { getProject } from '@theatre/core'
 
-    const config = {}
-    const raccoonwarePersonalSite = getProject('raccoonwarePersonalSite', config)
+//setup theaterjs
+import '@utils/theaterjs/setup.ts';
+
 </script>
