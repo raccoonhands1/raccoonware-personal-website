@@ -4,6 +4,8 @@
 </template>
   
 <script setup>
-// App level logic if needed
-console.log("here")
+    import { getProject } from '@theatre/core'
+
+    const config = {}
+    const raccoonwarePersonalSite = getProject('raccoonwarePersonalSite', config)
 </script>

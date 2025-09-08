@@ -4,12 +4,15 @@
 </template>
 
 <script setup lang="ts">
+
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { onMounted, onBeforeUnmount } from "vue";
+import studio from '@theatre/studio'
 
 // Move all Three.js setup into onMounted lifecycle hook
 onMounted(() => {
+    studio.initialize()
     const container = document.getElementById("scene-container");
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
@@ -65,23 +68,23 @@ onMounted(() => {
     let y = 0;
 
     window.addEventListener("pointermove", onPointerMove);
-    // window.addEventListener( 'click', onClick );
+    window.addEventListener( 'click', onClick );
 
-    // function onClick( event: any ) {
+    function onClick( event: any ) {
 
-    // 	raycaster.setFromCamera( pointer, camera );
+    	raycaster.setFromCamera( pointer, camera );
 
-    // 	const intersects = raycaster.intersectObjects( scene.children );
+    	const intersects = raycaster.intersectObjects( scene.children );
 
-    // 	for ( let i = 0; i < intersects.length; i ++ ) {
-    // 		intersects[i].object.material.color.set( 0xff0000 );
-    // 		if(intersects[i].object?.isRedirectObject){
-    // 			setTimeout(() => {
-    // 				window.open("https://www.youtube.com/watch?v=wdh2axFIXc0&pp=ygUJI2dheXNraXNz", "_blank");
-    // 			}, 6000);
-    // 		}
-    // 	}
-    // }
+    	for ( let i = 0; i < intersects.length; i ++ ) {
+    		intersects[i].object.material.color.set( 0xff0000 );
+    		if(intersects[i].object?.isRedirectObject){
+    			setTimeout(() => {
+    				window.open("https://www.youtube.com/watch?v=wdh2axFIXc0&pp=ygUJI2dheXNraXNz", "_blank");
+    			}, 6000);
+    		}
+    	}
+    }
 
     function animate() {
         cube.rotation.x += 0.01;
@@ -96,7 +99,7 @@ onMounted(() => {
         renderer.render(scene, camera);
     }
 
-    // const raycaster = new THREE.Raycaster();
+    const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
 
     function onPointerMove(event: any) {
@@ -111,4 +114,5 @@ onMounted(() => {
         // Clean up other Three.js resources...
     });
 });
+
 </script>
