@@ -1,6 +1,10 @@
 import { getProject } from '@theatre/core'
 import studio from '@theatre/studio'
 
-const config = {}
-getProject('raccoonwarePersonalSite', config)
-studio.initialize()
+export const setupTheater = () => {
+    const config = {};
+    const theater = getProject('raccoonwarePersonalSite', config);
+    studio.initialize();
+
+    return theater;
+}

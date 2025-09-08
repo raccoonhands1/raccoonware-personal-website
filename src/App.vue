@@ -6,6 +6,9 @@
 <script setup>
 
 //setup theaterjs
-import '@utils/theaterjs/setup.ts';
+import { setupTheater } from '@utils/theaterjs/setup.ts';
+const theater = setupTheater();
+import { provide } from 'vue'
+provide('theater', theater);
 
 </script>

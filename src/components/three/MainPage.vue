@@ -6,10 +6,15 @@
 <script setup lang="ts">
 
 import * as THREE from "three";
+import { getProject, types } from '@theatre/core'
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { inject } from 'vue';
 import { onMounted, onBeforeUnmount } from "vue";
 
-// Move all Three.js setup into onMounted lifecycle hook
+//global theater state usage
+const theater = inject('theater')
+const sheet = theater.sheet('Animated scene')
+
 onMounted(() => {
     const container = document.getElementById("scene-container");
     const scene = new THREE.Scene();
@@ -28,8 +33,20 @@ onMounted(() => {
     const cube = new THREE.Mesh(cubeGeometry, cubeMaterial) as THREE.Mesh & {
         isRedirectObject?: boolean;
     };
-    scene.add(cube);
 
+    scene.add(cube);
+    const cubeTheaterObj = sheet.object('cubie', {
+        rotation: types.compound({
+            x: types.number(cube.rotation.x, { range: [-2, 2] }),
+            y: types.number(cube.rotation.y, { range: [-2, 2] }),
+            z: types.number(cube.rotation.z, { range: [-2, 2] }),
+        }),
+    })
+                                cubeTheaterObj.onValuesChange((values) => {
+  const { x, y, z } = values.rotation
+
+  cube.rotation.set(x * Math.PI, y * Math.PI, z * Math.PI)
+})
     cube.isRedirectObject = true;
 
     const lineMaterial = new THREE.LineBasicMaterial({ color: 0x0000ff });
@@ -85,10 +102,6 @@ onMounted(() => {
     }
 
     function animate() {
-        cube.rotation.x += 0.01;
-        cube.rotation.y += 0.01;
-        cube.rotation.z += 0.02;
-
         camera.position.x = 1 * Math.sin(x);
         x += 0.003;
         camera.position.y = 1 * Math.sin(y);
@@ -109,7 +122,6 @@ onMounted(() => {
     onBeforeUnmount(() => {
         window.removeEventListener("pointermove", onPointerMove);
         renderer.dispose();
-        // Clean up other Three.js resources...
     });
 });
 
