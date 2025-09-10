@@ -11,6 +11,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { inject } from 'vue';
 import { onMounted, onBeforeUnmount } from "vue";
 import { ThreeInteractionHandler } from '@utils/three-utils/interactable.ts';
+import { setupCube } from '@/objects/bridge-scene/cube.ts'
 
 //global theater state usage
 const theater = inject('theater');
@@ -32,28 +33,13 @@ onMounted(() => {
 
     const clickHandler = new ThreeInteractionHandler(camera, scene);
 
-    //make cube
-    const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
-    const cubeMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-    const cube = new THREE.Mesh(cubeGeometry, cubeMaterial) as THREE.Mesh & { isRedirectObject?: boolean; };
-    scene.add(cube);
 
+    //cube
+    const cube = setupCube(sheet);
+    scene.add(cube);
     const openWindow = () => { window.open("https://www.youtube.com/watch?v=wdh2axFIXc0&pp=ygUJI2dheXNraXNz", "_blank"); }
     clickHandler.addInteractable(cube, openWindow);
 
-    //setup theater with cube for animations
-    const cubeTheaterObj = sheet.object('cubie', {
-        rotation: types.compound({
-            x: types.number(cube.rotation.x, { range: [-2, 2] }),
-            y: types.number(cube.rotation.y, { range: [-2, 2] }),
-            z: types.number(cube.rotation.z, { range: [-2, 2] }),
-        }),
-    })
-    cubeTheaterObj.onValuesChange((values) => {
-       const { x, y, z } = values.rotation
-        cube.rotation.set(x * Math.PI, y * Math.PI, z * Math.PI)
-    })
-    
     //can be singleton
     const loader = new GLTFLoader();
     loader.load(
