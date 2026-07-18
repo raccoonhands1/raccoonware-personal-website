@@ -61,7 +61,8 @@
                     <div class="bar-fill charge" :style="{ width: store.turboCharge * 100 + '%' }"></div>
                 </div>
                 <div v-if="store.turboCharge >= 1" class="boost-prompt">
-                    press <kbd>Space</kbd> for hyperspace
+                    <template v-if="store.deepSpace">press <kbd>Space</kbd> for hyperspace</template>
+                    <template v-else>reach deep space to jump</template>
                 </div>
             </template>
         </div>

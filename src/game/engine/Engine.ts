@@ -15,7 +15,6 @@ import { Spacecraft } from "../entities/Spacecraft";
 import { Planet } from "../entities/Planet";
 import { Star } from "../entities/Star";
 import { Trail } from "../entities/Trail";
-import { WarpField } from "../entities/WarpField";
 import { applyGravity } from "../physics/gravity";
 import { applyArcadeFlight } from "../physics/arcadeFlight";
 import { applyOrbitAssist } from "../physics/orbitAssist";
@@ -25,6 +24,7 @@ import { LaunchGuide } from "../systems/LaunchGuide";
 import { gameStore, resetGameStore } from "../state/gameStore";
 import {
     ARCADE_MAX_CRUISE,
+    DEEP_SPACE_MARGIN,
     FIXED_DT,
     LAUNCH_SHRINK_FLOOR,
     LAUNCH_THRUST,
@@ -57,7 +57,6 @@ export class Engine {
 
     private readonly ship = new Spacecraft();
     private readonly trail = new Trail();
-    private readonly warp = new WarpField();
     private readonly star: Star;
     private readonly planets: Planet[];
 
@@ -87,7 +86,6 @@ export class Engine {
 
         this.scene.add(this.ship.mesh);
         this.scene.add(this.trail.line);
-        this.scene.add(this.warp.group);
 
         resetGameStore();
         gameStore.totalPlanets = this.planets.length;
@@ -134,10 +132,6 @@ export class Engine {
 
         // Light trail streams from the tail while boosting.
         this.trail.update(this.tailPoint(), gameStore.phase === "flight" && gameStore.turbo, frameDt);
-
-        // Hyperspace streaks appear during the super-boost jump.
-        this.warp.syncTo(this.scene.camera);
-        this.warp.update(this.superBoost ? 1 : 0, frameDt);
 
         this.scene.render();
     };
@@ -218,16 +212,23 @@ export class Engine {
     private stepFlight(steps: number) {
         let outOfBounds = false;
         let turbo = false;
+        let deepSpace = true;
 
         for (let i = 0; i < steps; i++) {
             const input = this.input.state;
 
-            // Super boost: engage with Space once turbo has charged; it holds
-            // while you keep thrusting and drops the moment you ease off / brake.
-            if (this.turboHeldTime >= SUPER_CHARGE_TIME && input.boost && input.thrust) {
+            // Super boost only works in deep space — clear of every planet's SOI.
+            // Approaching a planet cancels it, and you can't engage near one.
+            deepSpace = this.inDeepSpace();
+            if (
+                this.turboHeldTime >= SUPER_CHARGE_TIME &&
+                input.boost &&
+                input.thrust &&
+                deepSpace
+            ) {
                 this.superBoost = true;
             }
-            if (!input.thrust || input.brake) this.superBoost = false;
+            if (!input.thrust || input.brake || !deepSpace) this.superBoost = false;
 
             // Steering is drastically limited during the jump.
             const steer = this.superBoost ? SUPER_STEER : 1;
@@ -263,6 +264,7 @@ export class Engine {
         gameStore.turbo = turbo;
         gameStore.turboCharge = Math.min(1, this.turboHeldTime / SUPER_CHARGE_TIME);
         gameStore.superBoost = this.superBoost;
+        gameStore.deepSpace = deepSpace;
         gameStore.distanceToSun = this.ship.position.length();
         gameStore.outOfBounds = outOfBounds;
 
@@ -324,5 +326,15 @@ export class Engine {
 
     private planetById(id: string): Planet | null {
         return this.planets.find((p) => p.id === id) ?? null;
+    }
+
+    /** True when the ship is clear of every planet's SOI (super-boost zone). */
+    private inDeepSpace(): boolean {
+        for (const p of this.planets) {
+            if (this.ship.position.distanceTo(p.position) < p.cfg.soi * DEEP_SPACE_MARGIN) {
+                return false;
+            }
+        }
+        return true;
     }
 }

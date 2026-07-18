@@ -76,7 +76,7 @@ export const BOUNDARY_K = 0.02; // inward accel per unit past BOUNDARY_R (u/s^2 
 export const LAUNCH_THRUST = 40.0; // u/s^2 available during the guided ascent
 export const LAUNCH_TARGET_ALT = 1.6; // target orbit radius as a multiple of planet size
 export const LAUNCH_TURN_EXP = 2.0; // gravity-turn curve (higher = stays vertical longer)
-export const LAUNCH_CLIMB_CAP = 6.5; // max outward climb speed (u/s) — governs ~30s pace
+export const LAUNCH_CLIMB_CAP = 22.0; // max outward climb speed (u/s) — governs the ascent pace
 export const LAUNCH_TAPER_START = 0.85; // ascent progress where throttle starts backing off
 // Launch camera zooms in and FOLLOWS the ship (absolute units behind it), so the
 // takeoff reads as a close, fast climb rather than a wide planet shot.
@@ -110,19 +110,11 @@ export const CAM_FOV_LERP = 3.0; // FOV easing (per second)
 
 // Super boost / hyperspace jump ---------------------------------------------
 // Hold turbo (Shift at the cap) for SUPER_CHARGE_TIME seconds to charge, then
-// press Space to engage: speed jumps past turbo, steering is drastically
-// limited (committed to a near-straight run), and the warp streaks show.
+// press Space to engage — but ONLY in deep space (clear of every planet's SOI).
+// Speed jumps to the super max and steering is drastically limited (committed
+// to a near-straight run). Approaching any planet cancels it.
 export const SUPER_CHARGE_TIME = 5.0; // seconds of continuous turbo to charge
-export const SUPER_MAX_SPEED = 420.0; // top speed during super boost
-export const SUPER_ACCEL = 160.0; // u/s^2 ramp into super-boost speed
+export const SUPER_MAX_SPEED = 800.0; // top speed during super boost
+export const SUPER_ACCEL = 300.0; // u/s^2 ramp into super-boost speed
 export const SUPER_STEER = 0.12; // steering authority multiplier while boosting
-
-// Hyperspace warp streaks (entities/WarpField.ts): camera-space stars that fly
-// toward you and stretch into radial streaks from screen center. Shown only
-// during super boost.
-export const WARP_COUNT = 340; // number of streak segments
-export const WARP_RADIUS = 260; // spread radius around the view axis (local units)
-export const WARP_NEAR = -10; // local z where a streak has passed the camera
-export const WARP_FAR = -720; // local z where streaks spawn ahead
-export const WARP_TRAVEL = 620; // base approach speed of streaks (local units/s)
-export const WARP_STREAK = 170; // max streak length at full intensity (local units)
+export const DEEP_SPACE_MARGIN = 1.5; // super boost needs to be this * SOI clear of any planet
