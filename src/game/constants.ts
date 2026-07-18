@@ -96,13 +96,21 @@ export const CAM_BASE_FOV = 60; // resting field of view (deg)
 export const CAM_FOV_BOOST = 42; // extra FOV added at full speed (deg)
 export const CAM_FOV_LERP = 3.0; // FOV easing (per second)
 
-// Hyperspace warp streaks (entities/WarpField.ts): a world-space cloud of stars
-// AROUND the ship, each drawn as a streak that traces the ship's recent path —
-// so the streaks curve when you turn (like the thrust trail) instead of being
-// straight radial lines from screen center. Fade in with speed (peak in turbo).
-export const WARP_COUNT = 260; // number of streaks around the ship
-export const WARP_FIELD_RADIUS = 320; // radius of the star cloud around the ship
-export const WARP_HISTORY = 16; // path samples per streak (more = longer/curvier)
-export const WARP_STREAK_GAIN = 4.5; // exaggerates the ship-path offset into streak length
-export const WARP_SPEED_MIN = 120; // ship speed where streaks start appearing
-export const WARP_SPEED_MAX = 250; // ship speed for full-intensity hyperspace
+// Super boost / hyperspace jump ---------------------------------------------
+// Hold turbo (Shift at the cap) for SUPER_CHARGE_TIME seconds to charge, then
+// press Space to engage: speed jumps past turbo, steering is drastically
+// limited (committed to a near-straight run), and the warp streaks show.
+export const SUPER_CHARGE_TIME = 5.0; // seconds of continuous turbo to charge
+export const SUPER_MAX_SPEED = 420.0; // top speed during super boost
+export const SUPER_ACCEL = 160.0; // u/s^2 ramp into super-boost speed
+export const SUPER_STEER = 0.12; // steering authority multiplier while boosting
+
+// Hyperspace warp streaks (entities/WarpField.ts): camera-space stars that fly
+// toward you and stretch into radial streaks from screen center. Shown only
+// during super boost.
+export const WARP_COUNT = 340; // number of streak segments
+export const WARP_RADIUS = 260; // spread radius around the view axis (local units)
+export const WARP_NEAR = -10; // local z where a streak has passed the camera
+export const WARP_FAR = -720; // local z where streaks spawn ahead
+export const WARP_TRAVEL = 620; // base approach speed of streaks (local units/s)
+export const WARP_STREAK = 170; // max streak length at full intensity (local units)

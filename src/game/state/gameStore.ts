@@ -15,6 +15,8 @@ export interface GameState {
     speed: number; // ship speed, u/s
     throttle: number; // 0..1 throttle setting (drives the KSP-style meter)
     turbo: boolean; // is turbo (overdrive) engaged?
+    turboCharge: number; // 0..1 progress toward super-boost readiness
+    superBoost: boolean; // is the hyperspace super boost engaged?
     distanceToSun: number; // ship distance from the sun
     outOfBounds: boolean; // is the boundary spring currently pulling us back?
 
@@ -43,6 +45,8 @@ export const gameStore = reactive<GameState>({
     speed: 0,
     throttle: 0,
     turbo: false,
+    turboCharge: 0,
+    superBoost: false,
     distanceToSun: 0,
     outOfBounds: false,
     orbitingPlanetId: null,
@@ -66,6 +70,8 @@ export function resetGameStore() {
     gameStore.speed = 0;
     gameStore.throttle = 0;
     gameStore.turbo = false;
+    gameStore.turboCharge = 0;
+    gameStore.superBoost = false;
     gameStore.distanceToSun = 0;
     gameStore.outOfBounds = false;
     gameStore.orbitingPlanetId = null;

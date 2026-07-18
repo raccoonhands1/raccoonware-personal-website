@@ -50,6 +50,22 @@
             </div>
         </div>
 
+        <!-- Super-boost charge / ready / hyperspace banner -->
+        <div v-if="!isLaunch && (store.turbo || store.superBoost)" class="boost">
+            <div v-if="store.superBoost" class="boost-active">⏵⏵⏵ HYPERSPACE ⏵⏵⏵</div>
+            <template v-else>
+                <div class="boost-label">
+                    {{ store.turboCharge >= 1 ? "SUPER BOOST READY" : "CHARGING SUPER BOOST" }}
+                </div>
+                <div class="bar wide">
+                    <div class="bar-fill charge" :style="{ width: store.turboCharge * 100 + '%' }"></div>
+                </div>
+                <div v-if="store.turboCharge >= 1" class="boost-prompt">
+                    press <kbd>Space</kbd> for hyperspace
+                </div>
+            </template>
+        </div>
+
         <!-- Left: KSP-style throttle / speed meter (flight only) -->
         <div v-if="!isLaunch" class="throttle" :class="{ turbo: store.turbo }">
             <div class="throttle-track">
@@ -71,7 +87,7 @@
             <template v-else>
                 <div class="ctl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · <kbd>Q</kbd><kbd>E</kbd> roll</div>
                 <div class="ctl"><kbd>Shift</kbd> accelerate / hold for turbo</div>
-                <div class="ctl"><kbd>Ctrl</kbd> brake</div>
+                <div class="ctl"><kbd>Ctrl</kbd> brake · <kbd>Space</kbd> hyperspace</div>
                 <div class="hint">fly into a world to log it</div>
             </template>
         </div>
@@ -312,6 +328,37 @@ const progressPct = computed(() =>
     width: 100%;
     height: 6px;
     margin: 12px auto 0;
+}
+.bar-fill.charge {
+    background: #ffd166;
+    box-shadow: 0 0 8px rgba(255, 209, 102, 0.7);
+}
+
+.boost {
+    position: absolute;
+    bottom: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    width: min(420px, 74vw);
+}
+.boost-label {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: #ffd166;
+}
+.boost-prompt {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #d7f6ff;
+    animation: blink 1.1s step-start infinite;
+}
+.boost-active {
+    font-size: 18px;
+    letter-spacing: 0.3em;
+    color: #cfe4ff;
+    text-shadow: 0 0 16px rgba(160, 210, 255, 0.9);
+    animation: blink 0.5s step-start infinite;
 }
 kbd {
     display: inline-block;

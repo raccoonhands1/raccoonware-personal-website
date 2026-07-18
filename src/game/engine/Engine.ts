@@ -29,12 +29,19 @@ import {
     LAUNCH_RESTORE_LERP,
     LAUNCH_SHRINK_FLOOR,
     LAUNCH_THRUST,
-    WARP_SPEED_MAX,
-    WARP_SPEED_MIN,
+    SUPER_CHARGE_TIME,
+    SUPER_STEER,
 } from "../constants";
 import { star as starCfg, planets as planetCfgs } from "@/data/solarSystem";
 
-const NO_INPUT: InputState = { pitch: 0, yaw: 0, roll: 0, thrust: false, brake: false };
+const NO_INPUT: InputState = {
+    pitch: 0,
+    yaw: 0,
+    roll: 0,
+    thrust: false,
+    brake: false,
+    boost: false,
+};
 
 export class Engine {
     private readonly scene: SceneManager;
@@ -57,6 +64,9 @@ export class Engine {
 
     private running = false;
     private launchDwell = 0; // time spent circularized before launch completes
+    private turboHeldTime = 0; // seconds turbo has been continuously held
+    private superBoost = false; // hyperspace jump engaged
+    private readonly rotInput: InputState = { ...NO_INPUT }; // scratch for scaled steering
 
     constructor(canvas: HTMLCanvasElement) {
         this.scene = new SceneManager(canvas);
@@ -121,17 +131,9 @@ export class Engine {
         // Light trail streams from the tail while boosting.
         this.trail.update(this.tailPoint(), gameStore.phase === "flight" && gameStore.turbo, frameDt);
 
-        // Hyperspace streaks wrap the ship and curve with its path; fade in with
-        // speed (peak in turbo).
-        const warpFrac =
-            gameStore.phase === "flight"
-                ? THREE.MathUtils.clamp(
-                      (gameStore.speed - WARP_SPEED_MIN) / (WARP_SPEED_MAX - WARP_SPEED_MIN),
-                      0,
-                      1
-                  )
-                : 0;
-        this.warp.update(this.ship.position, warpFrac, frameDt);
+        // Hyperspace streaks appear during the super-boost jump.
+        this.warp.syncTo(this.scene.camera);
+        this.warp.update(this.superBoost ? 1 : 0, frameDt);
 
         this.scene.render();
     };
@@ -215,9 +217,31 @@ export class Engine {
 
         for (let i = 0; i < steps; i++) {
             const input = this.input.state;
-            this.ship.applyRotation(input, FIXED_DT); // floaty rotation
+
+            // Super boost: engage with Space once turbo has charged; it holds
+            // while you keep thrusting and drops the moment you ease off / brake.
+            if (this.turboHeldTime >= SUPER_CHARGE_TIME && input.boost && input.thrust) {
+                this.superBoost = true;
+            }
+            if (!input.thrust || input.brake) this.superBoost = false;
+
+            // Steering is drastically limited during the jump.
+            const steer = this.superBoost ? SUPER_STEER : 1;
+            this.rotInput.pitch = input.pitch * steer;
+            this.rotInput.yaw = input.yaw * steer;
+            this.rotInput.roll = input.roll * steer;
+            this.ship.applyRotation(this.rotInput, FIXED_DT); // floaty rotation
+
             // Arcade throttle/turbo flight: velocity follows the nose under thrust.
-            turbo = applyArcadeFlight(this.ship, input, FIXED_DT);
+            turbo = applyArcadeFlight(this.ship, input, this.superBoost, FIXED_DT);
+
+            // Charge timer: builds while turbo is held, resets otherwise.
+            if (turbo) this.turboHeldTime += FIXED_DT;
+            else {
+                this.turboHeldTime = 0;
+                this.superBoost = false;
+            }
+
             // Gravity + auto-orbit still apply inside a planet's SOI, so coasting
             // in captures you into orbit (which reveals the resume panel).
             const soi = applyGravity(this.ship, this.planets, FIXED_DT);
@@ -233,6 +257,8 @@ export class Engine {
         gameStore.speed = this.ship.velocity.length();
         gameStore.throttle = Math.min(1, gameStore.speed / ARCADE_MAX_CRUISE);
         gameStore.turbo = turbo;
+        gameStore.turboCharge = Math.min(1, this.turboHeldTime / SUPER_CHARGE_TIME);
+        gameStore.superBoost = this.superBoost;
         gameStore.distanceToSun = this.ship.position.length();
         gameStore.outOfBounds = outOfBounds;
 

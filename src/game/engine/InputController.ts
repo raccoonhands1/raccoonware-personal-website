@@ -6,6 +6,7 @@
 //   Q / E  -> roll left / right
 //   Shift  -> accelerate
 //   Ctrl   -> brake
+//   Space  -> engage super boost (once charged)
 
 export interface InputState {
     pitch: number; // -1..1
@@ -13,6 +14,7 @@ export interface InputState {
     roll: number; // -1..1
     thrust: boolean;
     brake: boolean;
+    boost: boolean;
 }
 
 export class InputController {
@@ -40,14 +42,16 @@ export class InputController {
         const brake = k.has("control");
         // Braking overrides thrust so the two never fight.
         const thrust = k.has("shift") && !brake;
-        return { pitch, yaw, roll, thrust, brake };
+        const boost = k.has("space");
+        return { pitch, yaw, roll, thrust, brake, boost };
     }
 
     private onKeyDown = (e: KeyboardEvent) => {
         const key = this.normalize(e);
         if (key === null) return;
         // Prevent the page scrolling / browser shortcuts stealing flight keys.
-        if (key === "shift" || key === "control" || "wasdqe".includes(key)) e.preventDefault();
+        if (key === "shift" || key === "control" || key === "space" || "wasdqe".includes(key))
+            e.preventDefault();
         this.keys.add(key);
         // Ctrl+W (cut-engine chord) collides with the browser's close-tab
         // shortcut, which JS can't cancel directly. Arm a beforeunload confirm
@@ -84,6 +88,7 @@ export class InputController {
     private normalize(e: KeyboardEvent): string | null {
         if (e.key === "Shift") return "shift";
         if (e.key === "Control") return "control";
+        if (e.key === " " || e.code === "Space") return "space";
         const lower = e.key.toLowerCase();
         if ("wasdqe".includes(lower)) return lower;
         return null;

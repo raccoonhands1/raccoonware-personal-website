@@ -18,6 +18,8 @@ import {
     ARCADE_MAX_CRUISE,
     ARCADE_MAX_TURBO,
     ARCADE_REDIRECT,
+    SUPER_ACCEL,
+    SUPER_MAX_SPEED,
 } from "../constants";
 import type { InputState } from "../engine/InputController";
 import type { Spacecraft } from "../entities/Spacecraft";
@@ -25,7 +27,12 @@ import type { Spacecraft } from "../entities/Spacecraft";
 const facing = new THREE.Vector3();
 const dir = new THREE.Vector3();
 
-export function applyArcadeFlight(ship: Spacecraft, input: InputState, dt: number): boolean {
+export function applyArcadeFlight(
+    ship: Spacecraft,
+    input: InputState,
+    superBoost: boolean,
+    dt: number
+): boolean {
     ship.forward(facing);
     const v = ship.velocity;
     let speed = v.length();
@@ -34,8 +41,9 @@ export function applyArcadeFlight(ship: Spacecraft, input: InputState, dt: numbe
     const turbo = input.thrust && speed >= ARCADE_MAX_CRUISE - 0.5;
 
     if (input.thrust) {
-        const cap = turbo ? ARCADE_MAX_TURBO : ARCADE_MAX_CRUISE;
-        speed = Math.min(cap, speed + ARCADE_ACCEL * dt);
+        const cap = superBoost ? SUPER_MAX_SPEED : turbo ? ARCADE_MAX_TURBO : ARCADE_MAX_CRUISE;
+        const accel = superBoost ? SUPER_ACCEL : ARCADE_ACCEL;
+        speed = Math.min(cap, speed + accel * dt);
     } else if (input.brake) {
         speed = Math.max(0, speed - ARCADE_BRAKE * dt);
     } else if (speed > ARCADE_MAX_CRUISE) {
