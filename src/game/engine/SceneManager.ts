@@ -19,10 +19,10 @@ export class SceneManager {
         this.camera = new THREE.PerspectiveCamera(
             CAM_BASE_FOV,
             canvas.clientWidth / Math.max(canvas.clientHeight, 1),
-            0.1,
-            26000
+            1,
+            80000
         );
-        this.camera.position.set(0, 60, 180);
+        this.camera.position.set(0, 400, 1200);
 
         this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));

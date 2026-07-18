@@ -20,7 +20,7 @@ import { applyBoundary } from "../physics/boundary";
 import { OrbitDetector } from "../systems/OrbitDetector";
 import { LaunchGuide } from "../systems/LaunchGuide";
 import { gameStore, resetGameStore } from "../state/gameStore";
-import { FIXED_DT, LAUNCH_THRUST } from "../constants";
+import { FIXED_DT, LAUNCH_RESTORE_LERP, LAUNCH_SHRINK_FLOOR, LAUNCH_THRUST } from "../constants";
 import { star as starCfg, planets as planetCfgs } from "@/data/solarSystem";
 
 const NO_INPUT: InputState = { pitch: 0, yaw: 0, roll: 0, thrust: false, brake: false };
@@ -130,6 +130,9 @@ export class Engine {
         gameStore.speed = this.ship.velocity.length();
         gameStore.distanceToSun = this.ship.position.length();
 
+        // Shrink the pad planet as we climb to exaggerate the distance travelled.
+        this.launchPlanet.setVisualScale(1 - (1 - LAUNCH_SHRINK_FLOOR) * progress);
+
         this.camera.updateLaunch(
             this.ship,
             this.launchPlanet,
@@ -187,6 +190,14 @@ export class Engine {
         gameStore.throttle = this.input.state.thrust;
         gameStore.distanceToSun = this.ship.position.length();
         gameStore.outOfBounds = outOfBounds;
+
+        // Ease the pad planet back to full size now that we've left the launch.
+        const frameDt = Math.max(FIXED_DT, steps * FIXED_DT);
+        const s = this.launchPlanet.mesh.scale.x;
+        if (s < 0.999) {
+            const t = 1 - Math.exp(-LAUNCH_RESTORE_LERP * frameDt);
+            this.launchPlanet.setVisualScale(s + (1 - s) * t);
+        }
 
         const target = this.nextTarget();
         gameStore.nextTargetId = target ? target.id : null;

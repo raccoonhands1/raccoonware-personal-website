@@ -48,7 +48,7 @@ export const star: StarConfig = {
     id: "sun",
     name: `${resume.contact.name} — ${resume.contact.title}`,
     color: 0xffcc44,
-    size: 100,
+    size: 1000,
     mass: 20000,
     payload: {
         kicker: "MISSION CONTROL",
@@ -67,20 +67,20 @@ export const star: StarConfig = {
 
 // ---- Planets: ordered inner -> outer by orbitRadius -------------------------
 
-// Sizing rule for huge worlds with heavy, dominant gravity wells: mass ≈ 200 *
-// size and soi ≈ 6 * size (big capture zones). The orbit-capture assist makes
-// settling into orbit nearly automatic once you coast inside a SOI. Orbit
-// speeds are kept low so planets drift slowly and stay easy to catch.
+// Colossal worlds. Rule: mass ≈ 200 * size, soi ≈ 2.5 * size (a well big enough
+// to orbit in but small enough that orbits stay separated at this scale). The
+// orbit-capture assist makes settling into orbit nearly automatic once you
+// coast inside a SOI. Orbit speeds are low so planets drift slowly.
 export const planets: PlanetConfig[] = [
     {
         id: "education",
         name: "Education",
         color: 0x6ec6ff,
-        size: 30,
-        mass: 6000,
-        soi: 180,
-        orbitRadius: 600,
-        orbitSpeed: 0.0009,
+        size: 300,
+        mass: 60000,
+        soi: 750,
+        orbitRadius: 3000,
+        orbitSpeed: 0.0006,
         orbitPhase: 0.3,
         payload: {
             kicker: "ORIGIN",
@@ -95,11 +95,11 @@ export const planets: PlanetConfig[] = [
         id: "skills",
         name: "Technical Skills",
         color: 0x9d7bff,
-        size: 34,
-        mass: 6800,
-        soi: 204,
-        orbitRadius: 1150,
-        orbitSpeed: 0.0006,
+        size: 340,
+        mass: 68000,
+        soi: 850,
+        orbitRadius: 5600,
+        orbitSpeed: 0.0004,
         orbitPhase: 2.1,
         payload: {
             kicker: "TOOLKIT",
@@ -111,11 +111,11 @@ export const planets: PlanetConfig[] = [
         id: "vibecut",
         name: "VibeCut",
         color: 0xff7b7b,
-        size: 38,
-        mass: 7600,
-        soi: 228,
-        orbitRadius: 1750,
-        orbitSpeed: 0.00045,
+        size: 380,
+        mass: 76000,
+        soi: 950,
+        orbitRadius: 8200,
+        orbitSpeed: 0.0003,
         orbitPhase: 4.0,
         payload: {
             kicker: "PROJECT",
@@ -127,11 +127,11 @@ export const planets: PlanetConfig[] = [
         id: "neurofocus",
         name: "Neurofocus",
         color: 0x67e8b0,
-        size: 42,
-        mass: 8400,
-        soi: 252,
-        orbitRadius: 2450,
-        orbitSpeed: 0.00032,
+        size: 420,
+        mass: 84000,
+        soi: 1050,
+        orbitRadius: 11000,
+        orbitSpeed: 0.00022,
         orbitPhase: 1.2,
         payload: {
             kicker: "PROJECT · NEUROTECH",
@@ -143,11 +143,11 @@ export const planets: PlanetConfig[] = [
         id: "neuralnurse",
         name: "NeuralNurse",
         color: 0xffd166,
-        size: 42,
-        mass: 8400,
-        soi: 252,
-        orbitRadius: 3200,
-        orbitSpeed: 0.00025,
+        size: 420,
+        mass: 84000,
+        soi: 1050,
+        orbitRadius: 14000,
+        orbitSpeed: 0.00018,
         orbitPhase: 5.4,
         payload: {
             kicker: "PROJECT · HARDWARE",
@@ -159,11 +159,11 @@ export const planets: PlanetConfig[] = [
         id: "catchup",
         name: "Catchup",
         color: 0x4fc3f7,
-        size: 46,
-        mass: 9200,
-        soi: 276,
-        orbitRadius: 4050,
-        orbitSpeed: 0.0002,
+        size: 460,
+        mass: 92000,
+        soi: 1150,
+        orbitRadius: 17000,
+        orbitSpeed: 0.00014,
         orbitPhase: 3.1,
         payload: {
             kicker: "PROJECT · AI",
@@ -176,11 +176,11 @@ export const planets: PlanetConfig[] = [
         id: "leadership",
         name: "Leadership",
         color: 0xff9e57,
-        size: 38,
-        mass: 7600,
-        soi: 228,
-        orbitRadius: 4950,
-        orbitSpeed: 0.00016,
+        size: 380,
+        mass: 76000,
+        soi: 950,
+        orbitRadius: 20000,
+        orbitSpeed: 0.00012,
         orbitPhase: 0.9,
         payload: {
             kicker: "LEADERSHIP",
@@ -192,11 +192,11 @@ export const planets: PlanetConfig[] = [
         id: "achievements",
         name: "Achievements",
         color: 0xf5f0c8,
-        size: 52,
-        mass: 10400,
-        soi: 312,
-        orbitRadius: 5900,
-        orbitSpeed: 0.00013,
+        size: 520,
+        mass: 104000,
+        soi: 1300,
+        orbitRadius: 23000,
+        orbitSpeed: 0.0001,
         orbitPhase: 4.7,
         payload: {
             kicker: "HONORS",

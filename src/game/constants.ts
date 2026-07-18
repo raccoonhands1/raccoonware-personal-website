@@ -44,8 +44,8 @@ export const RADIAL_DAMP = 2.2; // per-second decay of radial (approach) speed
 export const TANGENTIAL_EASE = 1.1; // per-second easing toward circular speed
 
 // Boundary spring ("too far from the sun") ----------------------------------
-export const BOUNDARY_R = 6300; // beyond the outermost planet's SOI
-export const BOUNDARY_K = 0.025; // inward accel per unit past BOUNDARY_R (u/s^2 per u)
+export const BOUNDARY_R = 25000; // beyond the outermost planet's SOI
+export const BOUNDARY_K = 0.02; // inward accel per unit past BOUNDARY_R (u/s^2 per u)
 
 // Guided launch (systems/LaunchGuide.ts) ------------------------------------
 // The intro: ship starts on the first planet's surface, only Shift works, and a
@@ -53,20 +53,28 @@ export const BOUNDARY_K = 0.025; // inward accel per unit past BOUNDARY_R (u/s^2
 // A climb-speed governor caps the ascent rate so the ~30s pacing is stable
 // regardless of gravity/thrust; a throttle taper near the top lets the assist
 // round the trajectory into a clean circular orbit.
-export const LAUNCH_THRUST = 10.0; // u/s^2 available during the guided ascent
-export const LAUNCH_TARGET_ALT = 5.0; // target orbit radius as a multiple of planet size
+export const LAUNCH_THRUST = 40.0; // u/s^2 available during the guided ascent
+export const LAUNCH_TARGET_ALT = 1.6; // target orbit radius as a multiple of planet size
 export const LAUNCH_TURN_EXP = 2.0; // gravity-turn curve (higher = stays vertical longer)
-export const LAUNCH_CLIMB_CAP = 4.0; // max outward climb speed (u/s) — governs ~30s pace
+export const LAUNCH_CLIMB_CAP = 6.5; // max outward climb speed (u/s) — governs ~30s pace
 export const LAUNCH_TAPER_START = 0.85; // ascent progress where throttle starts backing off
-export const LAUNCH_CAM_DIST = 11.0; // 2D side-cam distance as a multiple of planet size
-export const LAUNCH_CAM_LERP = 2.5; // launch camera smoothing (per second)
+// Launch camera zooms in and FOLLOWS the ship (absolute units behind it), so the
+// takeoff reads as a close, fast climb rather than a wide planet shot.
+export const LAUNCH_CAM_DIST = 34.0; // 2D side-cam distance behind the ship (units)
+export const LAUNCH_CAM_LERP = 4.0; // launch camera smoothing (per second)
+
+// Planet-shrink illusion: during the launch, the pad planet visually scales
+// down as the ship climbs (on top of natural perspective) to exaggerate how far
+// you've travelled, then eases back to full size once you're flying.
+export const LAUNCH_SHRINK_FLOOR = 0.4; // smallest visual scale at the top of the climb
+export const LAUNCH_RESTORE_LERP = 1.2; // how fast the planet returns to full size in flight
 
 // Orbit detection -----------------------------------------------------------
 export const ORBIT_DWELL = 1.2; // seconds bound inside a SOI before it counts
 
 // Starfield -----------------------------------------------------------------
-export const STAR_COUNT = 2600;
-export const STAR_FIELD_RADIUS = 11000;
+export const STAR_COUNT = 3000;
+export const STAR_FIELD_RADIUS = 48000;
 
 // Camera --------------------------------------------------------------------
 export const CAM_DISTANCE = 34; // chase distance behind the ship

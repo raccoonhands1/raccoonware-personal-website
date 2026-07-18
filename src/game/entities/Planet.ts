@@ -28,6 +28,11 @@ export class Planet {
         return this.cfg.id;
     }
 
+    /** Purely-visual size multiplier (physics always uses cfg.size). */
+    setVisualScale(s: number) {
+        this.mesh.scale.setScalar(s);
+    }
+
     updatePosition(dt: number) {
         this.angle += this.cfg.orbitSpeed * dt;
         this.position.set(
