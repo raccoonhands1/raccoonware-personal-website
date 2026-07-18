@@ -7,6 +7,7 @@
 //   Shift  -> accelerate
 //   Ctrl   -> brake
 //   Space  -> engage super boost (once charged)
+//   L      -> land / take off (edge-triggered)
 
 export interface InputState {
     pitch: number; // -1..1
@@ -15,6 +16,7 @@ export interface InputState {
     thrust: boolean;
     brake: boolean;
     boost: boolean;
+    land: boolean; // L held (the Engine edge-triggers land/takeoff from this)
 }
 
 export class InputController {
@@ -43,7 +45,8 @@ export class InputController {
         // Braking overrides thrust so the two never fight.
         const thrust = k.has("shift") && !brake;
         const boost = k.has("space");
-        return { pitch, yaw, roll, thrust, brake, boost };
+        const land = k.has("l");
+        return { pitch, yaw, roll, thrust, brake, boost, land };
     }
 
     private onKeyDown = (e: KeyboardEvent) => {
@@ -91,6 +94,7 @@ export class InputController {
         if (e.key === " " || e.code === "Space") return "space";
         const lower = e.key.toLowerCase();
         if ("wasdqe".includes(lower)) return lower;
+        if (lower === "l") return "l";
         return null;
     }
 }

@@ -129,6 +129,35 @@ export class CameraRig {
         this.updateNavMarker(navPos, navName, ship.position);
     }
 
+    /** Surface chase: follow the ship with "up" pinned to the planet radial. */
+    updateSurface(ship: Spacecraft, dt: number) {
+        gameStore.nav.visible = false;
+
+        ship.forward(this.fwd);
+        this.targetUp.copy(ship.position).normalize(); // radial away from centre
+
+        if (!this.initialized) this.up.copy(this.targetUp);
+        else this.up.lerp(this.targetUp, 1 - Math.exp(-CAM_UP_LERP * dt)).normalize();
+
+        this.desired
+            .copy(ship.position)
+            .addScaledVector(this.fwd, -CAM_DISTANCE)
+            .addScaledVector(this.up, CAM_HEIGHT);
+
+        if (!this.initialized) {
+            this.camera.position.copy(this.desired);
+            this.initialized = true;
+        } else {
+            this.camera.position.lerp(this.desired, 1 - Math.exp(-CAM_LERP * dt));
+        }
+
+        this.camera.up.copy(this.up);
+        this.lookPoint.copy(ship.position).addScaledVector(this.fwd, CAM_LOOK_LEAD);
+        this.camera.lookAt(this.lookPoint);
+
+        this.easeFov(CAM_BASE_FOV, dt);
+    }
+
     private easeFov(targetFov: number, dt: number) {
         const t = 1 - Math.exp(-CAM_FOV_LERP * dt);
         this.camera.fov += (targetFov - this.camera.fov) * t;

@@ -4,7 +4,7 @@
 
 import { reactive } from "vue";
 
-export type GamePhase = "launch" | "flight";
+export type GamePhase = "launch" | "flight" | "surface";
 
 export interface GameState {
     // Flow

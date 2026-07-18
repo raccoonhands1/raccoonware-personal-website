@@ -89,6 +89,22 @@ export const LAUNCH_CAM_LERP = 4.0; // launch camera smoothing (per second)
 export const LAUNCH_SHRINK_FLOOR = 0.4; // smallest visual scale at the top of the climb
 export const LAUNCH_RESTORE_LERP = 1.2; // how fast the planet returns to full size in flight
 
+// Surface / landing (game/surface/*) ----------------------------------------
+// A separate spherical world you fly around after pressing L while orbiting.
+// Its own scene keeps the ship in good-precision coordinates; the sky + fog
+// horizon sell the planet scale. Press L again (or climb past the ceiling) to
+// take off back to orbit.
+export const SURFACE_RADIUS = 50000; // planet sphere radius in the surface scene
+export const SURFACE_GRAVITY = 24; // u/s^2 pull toward the planet centre
+export const SURFACE_THRUST = 90; // u/s^2 thrust along the nose
+export const SURFACE_DRAG = 0.7; // per-second velocity damping (atmospheric feel)
+export const SURFACE_MAX_SPEED = 220; // u/s cap on the surface
+export const SURFACE_SPAWN_ALT = 140; // hover height the ship arrives at
+export const SURFACE_CLEARANCE = 8; // how far the ship stays above the ground
+export const SURFACE_CEILING = 4200; // climb above this to auto-return to orbit
+export const SURFACE_FOG_NEAR = 1200; // horizon haze start
+export const SURFACE_FOG_FAR = 14000; // horizon haze full
+
 // Orbit detection -----------------------------------------------------------
 export const ORBIT_DWELL = 1.2; // seconds bound inside a SOI before it counts
 

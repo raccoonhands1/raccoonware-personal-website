@@ -85,10 +85,17 @@
                 <div class="ctl locked"><kbd>Q</kbd><kbd>E</kbd> roll · locked</div>
                 <div class="hint">controls unlock in orbit</div>
             </template>
+            <template v-else-if="isSurface">
+                <div class="ctl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · <kbd>Q</kbd><kbd>E</kbd> roll</div>
+                <div class="ctl"><kbd>Shift</kbd> thrust · <kbd>Ctrl</kbd> brake</div>
+                <div class="ctl"><kbd>L</kbd> take off</div>
+                <div class="hint">altitude {{ Math.round(store.distanceToSun) }} u</div>
+            </template>
             <template v-else>
                 <div class="ctl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · <kbd>Q</kbd><kbd>E</kbd> roll</div>
                 <div class="ctl"><kbd>Shift</kbd> accelerate / hold for turbo</div>
                 <div class="ctl"><kbd>Ctrl</kbd> brake · <kbd>Space</kbd> hyperspace</div>
+                <div v-if="store.orbitingPlanetId" class="ctl land"><kbd>L</kbd> land on this world</div>
                 <div class="hint">fly into a world to log it</div>
             </template>
         </div>
@@ -102,6 +109,7 @@ import { gameStore } from "@/game/state/gameStore";
 
 const store = gameStore;
 const isLaunch = computed(() => store.phase === "launch");
+const isSurface = computed(() => store.phase === "surface");
 const progressPct = computed(() =>
     store.totalPlanets ? (store.discoveredIds.length / store.totalPlanets) * 100 : 0
 );
@@ -298,6 +306,10 @@ const progressPct = computed(() =>
 .ctl.dim {
     color: #6fb5c8;
     font-style: italic;
+}
+.ctl.land {
+    color: #8dff9e;
+    text-shadow: 0 0 8px rgba(141, 255, 158, 0.5);
 }
 
 .launch {

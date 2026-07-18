@@ -20,8 +20,10 @@ import { applyGravity } from "../physics/gravity";
 import { applyArcadeFlight } from "../physics/arcadeFlight";
 import { applyOrbitAssist } from "../physics/orbitAssist";
 import { applyBoundary } from "../physics/boundary";
+import { applySurfaceFlight } from "../physics/surfaceFlight";
 import { OrbitDetector } from "../systems/OrbitDetector";
 import { LaunchGuide } from "../systems/LaunchGuide";
+import { SurfaceScene } from "../surface/SurfaceScene";
 import { gameStore, resetGameStore } from "../state/gameStore";
 import {
     ARCADE_MAX_CRUISE,
@@ -36,6 +38,10 @@ import {
     PLANET_SCALE_RANGE,
     SUPER_CHARGE_TIME,
     SUPER_STEER,
+    SURFACE_CEILING,
+    SURFACE_MAX_SPEED,
+    SURFACE_RADIUS,
+    SURFACE_SPAWN_ALT,
 } from "../constants";
 import { star as starCfg, planets as planetCfgs } from "@/data/solarSystem";
 
@@ -46,6 +52,7 @@ const NO_INPUT: InputState = {
     thrust: false,
     brake: false,
     boost: false,
+    land: false,
 };
 
 export class Engine {
@@ -58,8 +65,16 @@ export class Engine {
 
     private readonly ship = new Spacecraft();
     private readonly trail = new Trail();
+    private readonly surface = new SurfaceScene();
     private readonly star: Star;
     private readonly planets: Planet[];
+
+    // Ship space-state saved on landing, restored on take-off.
+    private readonly savedPos = new THREE.Vector3();
+    private readonly savedVel = new THREE.Vector3();
+    private readonly savedQuat = new THREE.Quaternion();
+    private surfacePlanet: Planet | null = null; // planet currently landed on
+    private landHeldLast = false; // edge-detect the L key
 
     private readonly tailPos = new THREE.Vector3();
     private readonly fwd = new THREE.Vector3();
@@ -129,12 +144,25 @@ export class Engine {
         const steps = this.clock.tick(nowMs);
         const frameDt = Math.max(FIXED_DT, steps * FIXED_DT);
 
+        // Edge-triggered L: land (while orbiting) / take off (while on a surface).
+        const land = this.input.state.land;
+        if (land && !this.landHeldLast) {
+            if (gameStore.phase === "surface") this.exitSurface();
+            else if (gameStore.phase === "flight" && gameStore.orbitingPlanetId) this.enterSurface();
+        }
+        this.landHeldLast = land;
+
         if (gameStore.phase === "launch") this.stepLaunch(steps);
+        else if (gameStore.phase === "surface") this.stepSurface(steps);
         else this.stepFlight(steps);
 
         // Light trail streams from the tail while boosting.
         this.trail.update(this.tailPoint(), gameStore.phase === "flight" && gameStore.turbo, frameDt);
 
+        if (gameStore.phase === "surface") {
+            this.scene.renderer.render(this.surface.scene, this.scene.camera);
+            return;
+        }
         this.scene.render();
     };
 
@@ -291,6 +319,78 @@ export class Engine {
             next ? next.cfg.name : "",
             Math.max(FIXED_DT, steps * FIXED_DT)
         );
+    }
+
+    // ---- SURFACE (landing) -------------------------------------------------
+
+    private enterSurface() {
+        const planet = this.planetById(gameStore.orbitingPlanetId ?? "");
+        if (!planet) return;
+        this.surfacePlanet = planet;
+
+        // Stash the space-flight state to restore on take-off.
+        this.savedPos.copy(this.ship.position);
+        this.savedVel.copy(this.ship.velocity);
+        this.savedQuat.copy(this.ship.orientation);
+
+        this.surface.enter(planet.cfg.color);
+        this.surface.scene.add(this.ship.mesh); // reparent ship into the surface scene
+
+        // Arrive hovering above an equator point (avoids the sphere's pole UVs).
+        const spawnDir = new THREE.Vector3(1, 0, 0);
+        this.ship.position.copy(spawnDir).multiplyScalar(SURFACE_RADIUS + SURFACE_SPAWN_ALT);
+        this.ship.velocity.set(0, 0, 0);
+        this.ship.angVel.set(0, 0, 0);
+
+        // Orient level: up = radial, nose along a horizontal tangent.
+        const tangent = new THREE.Vector3().crossVectors(spawnDir, new THREE.Vector3(0, 1, 0)).normalize();
+        const look = new THREE.Matrix4().lookAt(
+            this.ship.position,
+            new THREE.Vector3().copy(this.ship.position).add(tangent),
+            spawnDir
+        );
+        this.ship.orientation.setFromRotationMatrix(look);
+        this.ship.syncMesh();
+
+        gameStore.phase = "surface";
+        this.camera.resetForChase();
+    }
+
+    private exitSurface() {
+        this.scene.add(this.ship.mesh); // reparent back into the main (space) scene
+
+        this.ship.position.copy(this.savedPos);
+        this.ship.velocity.copy(this.savedVel);
+        this.ship.orientation.copy(this.savedQuat);
+        this.ship.angVel.set(0, 0, 0);
+        this.ship.syncMesh();
+
+        gameStore.phase = "flight";
+        gameStore.orbitingPlanetId = this.surfacePlanet ? this.surfacePlanet.id : null;
+        this.surfacePlanet = null;
+        this.camera.resetForChase();
+        this.trail.reset(this.tailPoint());
+    }
+
+    private stepSurface(steps: number) {
+        let alt = 0;
+        for (let i = 0; i < steps; i++) {
+            const input = this.input.state;
+            this.ship.applyRotation(input, FIXED_DT);
+            alt = applySurfaceFlight(this.ship, input, FIXED_DT);
+        }
+
+        gameStore.speed = this.ship.velocity.length();
+        gameStore.throttle = Math.min(1, gameStore.speed / SURFACE_MAX_SPEED);
+        gameStore.turbo = false;
+        gameStore.superBoost = false;
+        gameStore.distanceToSun = alt; // repurposed: altitude above the ground
+
+        if (alt > SURFACE_CEILING) {
+            this.exitSurface();
+            return;
+        }
+        this.camera.updateSurface(this.ship, Math.max(FIXED_DT, steps * FIXED_DT));
     }
 
     /** Next undiscovered planet in the predetermined sequence (array order). */
