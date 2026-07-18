@@ -11,6 +11,7 @@ import { CameraRig } from "./CameraRig";
 import { InputController, type InputState } from "./InputController";
 import { FixedClock } from "./clock";
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Spacecraft } from "../entities/Spacecraft";
 import { Planet } from "../entities/Planet";
 import { Star } from "../entities/Star";
@@ -83,6 +84,7 @@ export class Engine {
             this.scene.add(p.mesh);
             return p;
         });
+        this.loadPlanetModels();
 
         this.scene.add(this.ship.mesh);
         this.scene.add(this.trail.line);
@@ -326,6 +328,48 @@ export class Engine {
 
     private planetById(id: string): Planet | null {
         return this.planets.find((p) => p.id === id) ?? null;
+    }
+
+    /**
+     * Load the moon GLTF once and give every planet its own copy: cloned
+     * (sharing geometry + textures), fit to the planet's size, and tinted with
+     * the planet's colour so the worlds stay distinguishable.
+     */
+    private loadPlanetModels() {
+        new GLTFLoader().load(
+            "/moon/scene.gltf",
+            (gltf) => {
+                const src = gltf.scene;
+                const box = new THREE.Box3().setFromObject(src);
+                const size = box.getSize(new THREE.Vector3());
+                const center = box.getCenter(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z) || 1;
+
+                for (const p of this.planets) {
+                    const model = src.clone(true);
+                    model.position.sub(center);
+
+                    const holder = new THREE.Group();
+                    holder.add(model);
+                    holder.scale.setScalar((p.cfg.size * 2) / maxDim); // fit diameter to 2*size
+                    holder.rotation.y = p.cfg.orbitPhase; // vary the face shown
+
+                    const tint = new THREE.Color(p.cfg.color);
+                    model.traverse((o) => {
+                        const m = o as THREE.Mesh;
+                        if (m.isMesh) {
+                            const mat = (m.material as THREE.MeshStandardMaterial).clone();
+                            mat.color.multiply(tint);
+                            m.material = mat;
+                        }
+                    });
+
+                    p.setModel(holder);
+                }
+            },
+            undefined,
+            (err) => console.error("Failed to load moon model", err)
+        );
     }
 
     /** True when the ship is clear of every planet's SOI (super-boost zone). */
