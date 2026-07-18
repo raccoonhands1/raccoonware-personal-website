@@ -55,31 +55,41 @@ export class Spacecraft {
                 holder.scale.setScalar(SHIP_MODEL_SIZE / Math.max(size.x, size.y, size.z));
                 holder.rotation.y = SHIP_MODEL_YAW;
 
-                // The model ships with KHR_materials_unlit, so three renders it
-                // as MeshBasicMaterial (full-bright, ignores lights). Convert to
-                // a lit standard material so the sun actually shades the hull;
-                // route the emissive texture into an emissive map for the glow.
+                // The model ships with KHR_materials_unlit (three renders it as
+                // full-bright MeshBasicMaterial, ignoring lights). Convert to a
+                // TOON material: cel shading keeps the cartoony flat look but the
+                // shaded side snaps to solid darker tones from the sun, instead
+                // of a muddy smooth gradient. Emissive map keeps the glow.
                 const emissive = new THREE.TextureLoader().load(SHIP_EMISSIVE_URL);
                 emissive.colorSpace = THREE.SRGBColorSpace;
                 emissive.flipY = false; // match glTF UV convention
+
+                // 3 flat tones with a bright floor so shadows read as clean
+                // bands rather than going dark.
+                const tones = new Uint8Array([130, 195, 255]);
+                const gradientMap = new THREE.DataTexture(tones, tones.length, 1, THREE.RedFormat);
+                gradientMap.minFilter = THREE.NearestFilter;
+                gradientMap.magFilter = THREE.NearestFilter;
+                gradientMap.generateMipmaps = false;
+                gradientMap.needsUpdate = true;
+
                 model.traverse((o) => {
                     const m = o as THREE.Mesh;
                     if (!m.isMesh) return;
                     const old = m.material as THREE.MeshBasicMaterial;
-                    const std = new THREE.MeshStandardMaterial({
+                    const toon = new THREE.MeshToonMaterial({
                         map: old.map ?? null,
                         color: old.color ? old.color.clone() : new THREE.Color(0xffffff),
-                        metalness: 0.2,
-                        roughness: 0.55,
+                        gradientMap,
                         emissive: new THREE.Color(0xffffff),
                         emissiveMap: emissive,
-                        emissiveIntensity: 1.4,
+                        emissiveIntensity: 1.2,
                         transparent: old.transparent,
                         opacity: old.opacity,
                         alphaTest: old.alphaTest,
                         side: old.side,
                     });
-                    m.material = std;
+                    m.material = toon;
                     old.dispose();
                 });
 
