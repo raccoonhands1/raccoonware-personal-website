@@ -13,7 +13,8 @@ export interface GameState {
 
     // Live telemetry (HUD readouts)
     speed: number; // ship speed, u/s
-    throttle: boolean; // is Shift held (thrusting)?
+    throttle: number; // 0..1 throttle setting (drives the KSP-style meter)
+    turbo: boolean; // is turbo (overdrive) engaged?
     distanceToSun: number; // ship distance from the sun
     outOfBounds: boolean; // is the boundary spring currently pulling us back?
 
@@ -40,7 +41,8 @@ export const gameStore = reactive<GameState>({
     phase: "launch",
     launchProgress: 0,
     speed: 0,
-    throttle: false,
+    throttle: 0,
+    turbo: false,
     distanceToSun: 0,
     outOfBounds: false,
     orbitingPlanetId: null,
@@ -62,7 +64,8 @@ export function resetGameStore() {
     gameStore.phase = "launch";
     gameStore.launchProgress = 0;
     gameStore.speed = 0;
-    gameStore.throttle = false;
+    gameStore.throttle = 0;
+    gameStore.turbo = false;
     gameStore.distanceToSun = 0;
     gameStore.outOfBounds = false;
     gameStore.orbitingPlanetId = null;

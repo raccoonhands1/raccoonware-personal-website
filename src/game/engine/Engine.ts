@@ -20,7 +20,13 @@ import { applyBoundary } from "../physics/boundary";
 import { OrbitDetector } from "../systems/OrbitDetector";
 import { LaunchGuide } from "../systems/LaunchGuide";
 import { gameStore, resetGameStore } from "../state/gameStore";
-import { FIXED_DT, LAUNCH_RESTORE_LERP, LAUNCH_SHRINK_FLOOR, LAUNCH_THRUST } from "../constants";
+import {
+    ARCADE_MAX_CRUISE,
+    FIXED_DT,
+    LAUNCH_RESTORE_LERP,
+    LAUNCH_SHRINK_FLOOR,
+    LAUNCH_THRUST,
+} from "../constants";
 import { star as starCfg, planets as planetCfgs } from "@/data/solarSystem";
 
 const NO_INPUT: InputState = { pitch: 0, yaw: 0, roll: 0, thrust: false, brake: false };
@@ -126,7 +132,8 @@ export class Engine {
 
         this.ship.syncMesh();
         gameStore.launchProgress = progress;
-        gameStore.throttle = thrust;
+        gameStore.throttle = thrust ? 1 : 0;
+        gameStore.turbo = false;
         gameStore.speed = this.ship.velocity.length();
         gameStore.distanceToSun = this.ship.position.length();
 
@@ -168,12 +175,13 @@ export class Engine {
 
     private stepFlight(steps: number) {
         let outOfBounds = false;
+        let turbo = false;
 
         for (let i = 0; i < steps; i++) {
             const input = this.input.state;
-            this.ship.applyRotation(input, FIXED_DT);
-            // Arcade "point and go": velocity follows the nose (open space).
-            applyArcadeFlight(this.ship, input, FIXED_DT);
+            this.ship.applyRotation(input, FIXED_DT); // floaty rotation
+            // Arcade throttle/turbo flight: velocity follows the nose under thrust.
+            turbo = applyArcadeFlight(this.ship, input, FIXED_DT);
             // Gravity + auto-orbit still apply inside a planet's SOI, so coasting
             // in captures you into orbit (which reveals the resume panel).
             const soi = applyGravity(this.ship, this.planets, FIXED_DT);
@@ -187,7 +195,8 @@ export class Engine {
         this.ship.syncMesh();
 
         gameStore.speed = this.ship.velocity.length();
-        gameStore.throttle = this.input.state.thrust;
+        gameStore.throttle = Math.min(1, gameStore.speed / ARCADE_MAX_CRUISE);
+        gameStore.turbo = turbo;
         gameStore.distanceToSun = this.ship.position.length();
         gameStore.outOfBounds = outOfBounds;
 

@@ -4,7 +4,7 @@
 
 import * as THREE from "three";
 import {
-    ARCADE_MAX_SPEED,
+    ARCADE_MAX_TURBO,
     CAM_BASE_FOV,
     CAM_DISTANCE,
     CAM_FOV_BOOST,
@@ -98,7 +98,7 @@ export class CameraRig {
         this.camera.lookAt(this.lookPoint);
 
         // Widen FOV with speed for a warp/"going fast" rush.
-        const speedFrac = Math.min(1, gameStore.speed / ARCADE_MAX_SPEED);
+        const speedFrac = Math.min(1, gameStore.speed / ARCADE_MAX_TURBO);
         this.easeFov(CAM_BASE_FOV + CAM_FOV_BOOST * speedFrac, dt);
 
         this.updateNavMarker(targetPos, targetName, ship.position);

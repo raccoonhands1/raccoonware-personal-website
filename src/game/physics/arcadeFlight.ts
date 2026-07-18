@@ -1,17 +1,22 @@
-// Arcade "point and go" flight (No Man's Sky style), thrust-driven:
+// Arcade throttle flight (KSP throttle/turbo + No Man's Sky "point and go").
 //
-//  - Turning the ship alone changes nothing about your motion — you keep
-//    drifting along your current velocity (momentum is preserved "in space").
-//  - Holding Shift is what reorients you: it swings your existing momentum hard
-//    toward the nose AND adds speed along it, so the new thrust direction
-//    quickly takes over from the old heading.
-//  - Speed is otherwise retained (no drag). Ctrl brakes.
+//  - Shift accelerates up to the resting max; once you're at the cap and keep
+//    holding, TURBO engages and pushes you to the turbo max.
+//  - Ctrl brakes.
+//  - Neither held: you coast, keeping your speed — except any turbo overspeed
+//    bleeds back down to the resting max.
+//  - Under thrust the momentum swings toward the nose (so turning + thrust
+//    commits to the new heading); coasting just drifts along your velocity.
+//
+// Returns whether turbo is currently engaged (for the HUD).
 
 import * as THREE from "three";
 import {
     ARCADE_ACCEL,
     ARCADE_BRAKE,
-    ARCADE_MAX_SPEED,
+    ARCADE_DECEL,
+    ARCADE_MAX_CRUISE,
+    ARCADE_MAX_TURBO,
     ARCADE_REDIRECT,
 } from "../constants";
 import type { InputState } from "../engine/InputController";
@@ -20,29 +25,36 @@ import type { Spacecraft } from "../entities/Spacecraft";
 const facing = new THREE.Vector3();
 const dir = new THREE.Vector3();
 
-export function applyArcadeFlight(ship: Spacecraft, input: InputState, dt: number) {
+export function applyArcadeFlight(ship: Spacecraft, input: InputState, dt: number): boolean {
     ship.forward(facing);
     const v = ship.velocity;
+    let speed = v.length();
+
+    // Turbo: holding Shift once you're already at (or above) the cruise cap.
+    const turbo = input.thrust && speed >= ARCADE_MAX_CRUISE - 0.5;
 
     if (input.thrust) {
-        const speed = v.length();
-        if (speed > 1e-4) {
-            // Swing the current momentum toward the nose (deprioritize the old
-            // heading), keeping its magnitude — then add new speed along the nose.
-            dir.copy(v).multiplyScalar(1 / speed);
-            dir.lerp(facing, Math.min(1, ARCADE_REDIRECT * dt)).normalize();
-            v.copy(dir).multiplyScalar(speed);
-        }
-        v.addScaledVector(facing, ARCADE_ACCEL * dt);
+        const cap = turbo ? ARCADE_MAX_TURBO : ARCADE_MAX_CRUISE;
+        speed = Math.min(cap, speed + ARCADE_ACCEL * dt);
+    } else if (input.brake) {
+        speed = Math.max(0, speed - ARCADE_BRAKE * dt);
+    } else if (speed > ARCADE_MAX_CRUISE) {
+        // Coasting above the resting max: bleed the turbo overspeed away.
+        speed = Math.max(ARCADE_MAX_CRUISE, speed - ARCADE_DECEL * dt);
+    }
+    // Otherwise coasting at/below cruise: speed is retained.
 
-        const sp = v.length();
-        if (sp > ARCADE_MAX_SPEED) v.multiplyScalar(ARCADE_MAX_SPEED / sp);
+    if (speed < 1e-4) {
+        v.set(0, 0, 0);
+        return false;
     }
 
-    if (input.brake) {
-        const sp = v.length();
-        if (sp > 1e-6) v.multiplyScalar(Math.max(0, sp - ARCADE_BRAKE * dt) / sp);
-    }
+    if (v.lengthSq() > 1e-8) dir.copy(v).multiplyScalar(1 / v.length());
+    else dir.copy(facing);
 
-    // No thrust and no brake: velocity is left untouched — pure drift.
+    // Under thrust, swing momentum toward the nose; coasting/braking drifts.
+    if (input.thrust) dir.lerp(facing, Math.min(1, ARCADE_REDIRECT * dt)).normalize();
+
+    v.copy(dir).multiplyScalar(speed);
+    return turbo;
 }

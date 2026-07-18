@@ -44,10 +44,20 @@
             </div>
             <div class="readout">
                 <span class="k">ENGINE</span>
-                <span class="v" :class="{ live: store.throttle }">
-                    {{ store.throttle ? "▲ THRUST" : "○ COAST" }}
+                <span class="v" :class="{ live: store.throttle > 0.02, turbo: store.turbo }">
+                    {{ store.turbo ? "⏵⏵ TURBO" : store.throttle > 0.02 ? "▲ THRUST" : "○ COAST" }}
                 </span>
             </div>
+        </div>
+
+        <!-- Left: KSP-style throttle / speed meter (flight only) -->
+        <div v-if="!isLaunch" class="throttle" :class="{ turbo: store.turbo }">
+            <div class="throttle-track">
+                <div class="throttle-fill" :style="{ height: store.throttle * 100 + '%' }"></div>
+                <div v-if="store.turbo" class="throttle-over"></div>
+                <div class="throttle-max-line"></div>
+            </div>
+            <div class="throttle-label">{{ store.turbo ? "TURBO" : "THR" }}</div>
         </div>
 
         <!-- Bottom-right: controls -->
@@ -60,8 +70,8 @@
             </template>
             <template v-else>
                 <div class="ctl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · <kbd>Q</kbd><kbd>E</kbd> roll</div>
-                <div class="ctl"><kbd>Shift</kbd> accelerate · <kbd>Ctrl</kbd> brake</div>
-                <div class="ctl dim">point where you want to go</div>
+                <div class="ctl"><kbd>Shift</kbd> accelerate / hold for turbo</div>
+                <div class="ctl"><kbd>Ctrl</kbd> brake</div>
                 <div class="hint">fly into a world to log it</div>
             </template>
         </div>
@@ -185,6 +195,78 @@ const progressPct = computed(() =>
 .readout .v.live {
     color: #8dff9e;
     text-shadow: 0 0 8px rgba(141, 255, 158, 0.6);
+}
+.readout .v.turbo {
+    color: #ffd166;
+    text-shadow: 0 0 10px rgba(255, 209, 102, 0.8);
+}
+
+/* KSP-style throttle meter, pinned to the left edge */
+.throttle {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+.throttle-track {
+    position: relative;
+    width: 16px;
+    height: 190px;
+    background: rgba(8, 16, 28, 0.66);
+    border: 1px solid rgba(127, 233, 255, 0.35);
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column-reverse;
+}
+.throttle-fill {
+    width: 100%;
+    background: linear-gradient(180deg, #7fe9ff, #3aa8c8);
+    box-shadow: 0 0 10px rgba(127, 233, 255, 0.6);
+    transition: height 0.12s linear;
+}
+.throttle-over {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 209, 102, 0.85), rgba(255, 140, 60, 0.25));
+    mix-blend-mode: screen;
+    animation: turbopulse 0.5s ease-in-out infinite;
+}
+/* "Resting max" tick near the top of the track. */
+.throttle-max-line {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.5);
+}
+.throttle.turbo .throttle-track {
+    border-color: rgba(255, 209, 102, 0.8);
+    box-shadow: 0 0 14px rgba(255, 209, 102, 0.5);
+}
+.throttle-label {
+    font-family: "Courier New", monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: #7fe9ff;
+}
+.throttle.turbo .throttle-label {
+    color: #ffd166;
+}
+
+@keyframes turbopulse {
+    0%,
+    100% {
+        opacity: 0.55;
+    }
+    50% {
+        opacity: 1;
+    }
 }
 
 .ctl {

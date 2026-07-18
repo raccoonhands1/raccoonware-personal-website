@@ -14,19 +14,27 @@ export const FIXED_DT = 1 / 120; // physics step (s); render is decoupled
 export const MAX_SUBSTEPS = 8; // clamp catch-up steps after a slow frame
 
 // Spacecraft ----------------------------------------------------------------
-export const THRUST_ACCEL = 16.0; // u/s^2 (Newtonian; used by the guided launch)
-export const TURN_RATE = 1.6; // rad/s pitch/yaw/roll from WASDQE
+export const THRUST_ACCEL = 40.0; // u/s^2 (Newtonian; used by the guided launch)
 export const START_RADIUS = 320; // ship spawns this far from the sun
 
-// Arcade flight (physics/arcadeFlight.ts) -----------------------------------
-// No Man's Sky-style "point and go", but redirection is THRUST-driven:
-//  - Turning alone doesn't change your path — you keep drifting (space inertia).
-//  - Thrust reorients your momentum: while Shift is held, velocity is pulled
-//    hard toward the nose so the new thrust direction dominates the old one.
-// Speed is otherwise retained (no drag). Ctrl brakes.
-export const ARCADE_ACCEL = 24.0; // u/s^2 speed gain while Shift held
-export const ARCADE_BRAKE = 30.0; // u/s^2 speed loss while Ctrl held
-export const ARCADE_MAX_SPEED = 70.0; // u/s speed cap
+// Floaty rotation — the vessel carries angular momentum so it feels weighty:
+// WASDQE add spin, and it coasts to a stop rather than snapping.
+export const TURN_ACCEL = 2.2; // rad/s^2 added while a rotation key is held
+export const TURN_DAMP = 1.3; // per-second bleed of spin when you let go (low = floaty)
+export const TURN_MAX = 1.5; // rad/s cap on rotation rate
+
+// Arcade throttle flight (physics/arcadeFlight.ts) --------------------------
+// KSP-style throttle/turbo over a "point and go" base:
+//  - Shift accelerates up to the resting max; keep holding at the cap to engage
+//    TURBO and push to the turbo max.
+//  - Ctrl brakes. Letting go coasts (speed retained), only bleeding any turbo
+//    overspeed back down to the resting max.
+//  - Under thrust, momentum swings toward the nose; coasting just drifts.
+export const ARCADE_MAX_CRUISE = 150.0; // resting top speed (no turbo)
+export const ARCADE_MAX_TURBO = 250.0; // top speed while turbo (Shift held at the cap)
+export const ARCADE_ACCEL = 80.0; // u/s^2 while accelerating (Shift)
+export const ARCADE_BRAKE = 100.0; // u/s^2 while braking (Ctrl)
+export const ARCADE_DECEL = 60.0; // u/s^2 bleed of turbo overspeed back to cruise
 export const ARCADE_REDIRECT = 5.0; // how hard thrust swings momentum to the nose (per s)
 
 // Planet gravity (inside SOI only) ------------------------------------------
