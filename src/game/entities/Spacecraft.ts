@@ -64,15 +64,18 @@ export class Spacecraft {
                 emissive.colorSpace = THREE.SRGBColorSpace;
                 emissive.flipY = false; // match glTF UV convention
 
-                // Two flat tones (dark shadow + full light). Built as a high-res
-                // ramp that's flat except for a razor-thin transition, sampled
-                // with LinearFilter — this keeps the hard 2-tone look but
-                // anti-aliases the terminator so it doesn't go choppy/jagged as
-                // the light direction changes.
-                const DARK = 55;
+                // Shading ramp: linearly fade through many tones from the dark
+                // shadow up to a flat max tone, then hold flat once fully lit.
+                // So the lit side is a solid cartoony tone (like before) but the
+                // shadow transition is a smooth gradient, not an instant swap.
+                const DARK = 55; // darkest shadow tone
+                const KNEE = 0.6; // fraction of lighting at which it reaches full bright
                 const N = 64;
                 const ramp = new Uint8Array(N);
-                for (let i = 0; i < N; i++) ramp[i] = i < N / 2 ? DARK : 255;
+                for (let i = 0; i < N; i++) {
+                    const x = i / (N - 1);
+                    ramp[i] = x >= KNEE ? 255 : Math.round(DARK + (255 - DARK) * (x / KNEE));
+                }
                 const gradientMap = new THREE.DataTexture(ramp, N, 1, THREE.RedFormat);
                 gradientMap.minFilter = THREE.LinearFilter;
                 gradientMap.magFilter = THREE.LinearFilter;
