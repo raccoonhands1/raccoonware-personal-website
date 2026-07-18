@@ -95,3 +95,15 @@ export const CAM_LOOK_LEAD = 16; // look-ahead distance in front of the ship
 export const CAM_BASE_FOV = 60; // resting field of view (deg)
 export const CAM_FOV_BOOST = 42; // extra FOV added at full speed (deg)
 export const CAM_FOV_LERP = 3.0; // FOV easing (per second)
+
+// Hyperspace warp streaks (entities/WarpField.ts): stars in camera space fly
+// toward you and stretch into radial streaks, fading in as speed climbs into
+// the turbo range (so they peak right when the FOV is widest).
+export const WARP_COUNT = 320; // number of streak segments
+export const WARP_RADIUS = 260; // spread radius around the view axis (local units)
+export const WARP_NEAR = -10; // local z where a streak has passed the camera
+export const WARP_FAR = -720; // local z where streaks spawn ahead
+export const WARP_TRAVEL = 540; // base approach speed of streaks (local units/s)
+export const WARP_STREAK = 150; // max streak length at full intensity (local units)
+export const WARP_SPEED_MIN = 120; // ship speed where streaks start appearing
+export const WARP_SPEED_MAX = 250; // ship speed for full-intensity hyperspace

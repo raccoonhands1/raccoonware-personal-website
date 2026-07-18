@@ -15,6 +15,7 @@ import { Spacecraft } from "../entities/Spacecraft";
 import { Planet } from "../entities/Planet";
 import { Star } from "../entities/Star";
 import { Trail } from "../entities/Trail";
+import { WarpField } from "../entities/WarpField";
 import { applyGravity } from "../physics/gravity";
 import { applyArcadeFlight } from "../physics/arcadeFlight";
 import { applyOrbitAssist } from "../physics/orbitAssist";
@@ -28,6 +29,8 @@ import {
     LAUNCH_RESTORE_LERP,
     LAUNCH_SHRINK_FLOOR,
     LAUNCH_THRUST,
+    WARP_SPEED_MAX,
+    WARP_SPEED_MIN,
 } from "../constants";
 import { star as starCfg, planets as planetCfgs } from "@/data/solarSystem";
 
@@ -43,6 +46,7 @@ export class Engine {
 
     private readonly ship = new Spacecraft();
     private readonly trail = new Trail();
+    private readonly warp = new WarpField();
     private readonly star: Star;
     private readonly planets: Planet[];
 
@@ -69,6 +73,7 @@ export class Engine {
 
         this.scene.add(this.ship.mesh);
         this.scene.add(this.trail.line);
+        this.scene.add(this.warp.group);
 
         resetGameStore();
         gameStore.totalPlanets = this.planets.length;
@@ -115,6 +120,18 @@ export class Engine {
 
         // Light trail streams from the tail while boosting.
         this.trail.update(this.tailPoint(), gameStore.phase === "flight" && gameStore.turbo, frameDt);
+
+        // Hyperspace streaks fade in with speed (peak in turbo).
+        const warpFrac =
+            gameStore.phase === "flight"
+                ? THREE.MathUtils.clamp(
+                      (gameStore.speed - WARP_SPEED_MIN) / (WARP_SPEED_MAX - WARP_SPEED_MIN),
+                      0,
+                      1
+                  )
+                : 0;
+        this.warp.syncTo(this.scene.camera);
+        this.warp.update(warpFrac, frameDt);
 
         this.scene.render();
     };
