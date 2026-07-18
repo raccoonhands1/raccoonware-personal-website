@@ -104,7 +104,7 @@ export class Engine {
     /** World-space point at the back of the craft (where the trail emits). */
     private tailPoint(): THREE.Vector3 {
         this.ship.forward(this.fwd);
-        return this.tailPos.copy(this.ship.position).addScaledVector(this.fwd, -3.2);
+        return this.tailPos.copy(this.ship.position).addScaledVector(this.fwd, -6);
     }
 
     start() {

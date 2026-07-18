@@ -1,9 +1,9 @@
-// The player's ship — a cube (primitive milestone). Carries its own physics
-// state (position, velocity, orientation). The Engine drives it each fixed
-// step: rotate from input, thrust, then external forces (gravity/boundary)
-// mutate `velocity` before `integrate` advances position.
+// The player's ship. Carries its own physics state (position, velocity,
+// orientation); the Engine drives it each fixed step. The visual is a GLTF
+// model loaded into `mesh` (a Group) — physics never touches the model.
 
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { THRUST_ACCEL, TURN_ACCEL, TURN_DAMP, TURN_MAX } from "../constants";
 import type { InputState } from "../engine/InputController";
 
@@ -11,6 +11,11 @@ const LOCAL_FORWARD = new THREE.Vector3(0, 0, -1);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
 const AXIS_Z = new THREE.Vector3(0, 0, 1);
+
+// Model fit — tweak if the ship faces the wrong way or is the wrong size.
+const SHIP_MODEL_URL = "/spaceship/scene.gltf";
+const SHIP_MODEL_SIZE = 12; // target largest dimension in world units
+const SHIP_MODEL_YAW = Math.PI; // spin about up so the nose points along -Z
 
 export class Spacecraft {
     readonly mesh: THREE.Group;
@@ -25,21 +30,38 @@ export class Spacecraft {
     constructor() {
         this.mesh = new THREE.Group();
 
-        // Body: a cube, slightly stretched along its forward (-Z) axis so the
-        // nose direction is readable even without textures.
-        const body = new THREE.Mesh(
+        // Lightweight placeholder shown until the GLTF finishes loading.
+        const placeholder = new THREE.Mesh(
             new THREE.BoxGeometry(2.6, 2.6, 5.5),
             new THREE.MeshStandardMaterial({ color: 0xdfe6f0, metalness: 0.3, roughness: 0.5 })
         );
-        this.mesh.add(body);
+        this.mesh.add(placeholder);
 
-        // A small nose marker so you can tell which way is "forward".
-        const nose = new THREE.Mesh(
-            new THREE.BoxGeometry(1.1, 1.1, 1.1),
-            new THREE.MeshStandardMaterial({ color: 0xff5a5a, emissive: 0x661111 })
+        new GLTFLoader().load(
+            SHIP_MODEL_URL,
+            (gltf) => {
+                const model = gltf.scene;
+
+                // Center + scale to a consistent size, then orient so the nose
+                // points along the ship's forward (-Z).
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const center = box.getCenter(new THREE.Vector3());
+                model.position.sub(center);
+
+                const holder = new THREE.Group();
+                holder.add(model);
+                holder.scale.setScalar(SHIP_MODEL_SIZE / Math.max(size.x, size.y, size.z));
+                holder.rotation.y = SHIP_MODEL_YAW;
+
+                this.mesh.remove(placeholder);
+                placeholder.geometry.dispose();
+                (placeholder.material as THREE.Material).dispose();
+                this.mesh.add(holder);
+            },
+            undefined,
+            (err) => console.error("Failed to load ship model", err)
         );
-        nose.position.set(0, 0, -3.4);
-        this.mesh.add(nose);
     }
 
     /** Current world-space forward (thrust) direction. */
