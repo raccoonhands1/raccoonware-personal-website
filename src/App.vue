@@ -2,13 +2,8 @@
 <template>
     <router-view></router-view>
 </template>
-  
+
 <script setup>
-
-//setup theaterjs
-import { setupTheater } from '@utils/theaterjs/setup.ts';
-const theater = setupTheater();
-import { provide } from 'vue'
-provide('theater', theater);
-
+// The app is just the router outlet. The home route ("/") mounts the orbital
+// resume experience; "/resume" and "/blog" are the static fallback pages.
 </script>

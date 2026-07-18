@@ -1,0 +1,73 @@
+// The one and only bridge between the Three.js engine and the Vue HUD.
+// The engine writes telemetry + events here every frame; HUD components read
+// from it reactively. Nothing else couples the two worlds.
+
+import { reactive } from "vue";
+
+export type GamePhase = "launch" | "flight";
+
+export interface GameState {
+    // Flow
+    phase: GamePhase; // "launch" = guided ascent (thrust only); "flight" = full control
+    launchProgress: number; // 0..1 altitude progress during the launch phase
+
+    // Live telemetry (HUD readouts)
+    speed: number; // ship speed, u/s
+    throttle: boolean; // is Shift held (thrusting)?
+    distanceToSun: number; // ship distance from the sun
+    outOfBounds: boolean; // is the boundary spring currently pulling us back?
+
+    // Objectives / discovery
+    orbitingPlanetId: string | null; // planet whose SOI we're bound within (drives ResumePanel)
+    nextTargetId: string | null; // next unexplored planet (drives NavMarker)
+    discoveredIds: string[]; // planets already orbited
+    totalPlanets: number;
+
+    // Nav marker: screen-space position + off-screen state of the next target.
+    // Updated by CameraRig each frame after projection.
+    nav: {
+        visible: boolean;
+        onScreen: boolean;
+        x: number; // 0..1 (fraction of viewport width)
+        y: number; // 0..1 (fraction of viewport height)
+        angle: number; // radians, direction to point an off-screen arrow
+        distance: number; // world distance to the target
+        name: string;
+    };
+}
+
+export const gameStore = reactive<GameState>({
+    phase: "launch",
+    launchProgress: 0,
+    speed: 0,
+    throttle: false,
+    distanceToSun: 0,
+    outOfBounds: false,
+    orbitingPlanetId: null,
+    nextTargetId: null,
+    discoveredIds: [],
+    totalPlanets: 0,
+    nav: {
+        visible: false,
+        onScreen: false,
+        x: 0.5,
+        y: 0.5,
+        angle: 0,
+        distance: 0,
+        name: "",
+    },
+});
+
+export function resetGameStore() {
+    gameStore.phase = "launch";
+    gameStore.launchProgress = 0;
+    gameStore.speed = 0;
+    gameStore.throttle = false;
+    gameStore.distanceToSun = 0;
+    gameStore.outOfBounds = false;
+    gameStore.orbitingPlanetId = null;
+    gameStore.nextTargetId = null;
+    gameStore.discoveredIds = [];
+    gameStore.totalPlanets = 0;
+    gameStore.nav.visible = false;
+}
