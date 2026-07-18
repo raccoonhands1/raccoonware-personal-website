@@ -68,7 +68,7 @@ export class Spacecraft {
                 // (so it's common to see it), a linear fade in the middle, then
                 // a flat max tone once lit. Two solid cartoony tones with a
                 // smooth transition between them, not an instant swap.
-                const SHADOW = 155; // solid shadow tone (0=black, 255=full light)
+                const SHADOW = 100; // solid shadow tone (0=black, 255=full light)
                 const LOW = 0.45; // below this lighting: flat shadow tone
                 const HIGH = 0.75; // above this lighting: flat max tone
                 const N = 64;
