@@ -100,6 +100,7 @@ export const STAR_FIELD_RADIUS = 48000;
 export const CAM_DISTANCE = 34; // chase distance behind the ship
 export const CAM_HEIGHT = 11; // chase height above the ship
 export const CAM_LERP = 4.0; // camera position smoothing (per second)
+export const CAM_UP_LERP = 4.5; // camera roll (up-vector) smoothing — lower = more lag
 export const CAM_LOOK_LEAD = 16; // look-ahead distance in front of the ship
 
 // Speed-reactive field of view: widens toward BASE+BOOST at top speed for a

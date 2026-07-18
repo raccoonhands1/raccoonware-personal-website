@@ -12,6 +12,7 @@ import {
     CAM_HEIGHT,
     CAM_LERP,
     CAM_LOOK_LEAD,
+    CAM_UP_LERP,
     LAUNCH_CAM_DIST,
     LAUNCH_CAM_LERP,
 } from "../constants";
@@ -27,6 +28,7 @@ export class CameraRig {
     private readonly lookPoint = new THREE.Vector3();
     private readonly fwd = new THREE.Vector3();
     private readonly up = new THREE.Vector3(0, 1, 0);
+    private readonly targetUp = new THREE.Vector3(0, 1, 0);
     private readonly ndc = new THREE.Vector3();
     private readonly camSpace = new THREE.Vector3();
     private initialized = false;
@@ -87,14 +89,19 @@ export class CameraRig {
         if (orbitPos) {
             // Orbit focus: look at the planet you're circling, world up.
             this.fwd.subVectors(orbitPos, ship.position).normalize();
-            this.up.copy(WORLD_UP);
+            this.targetUp.copy(WORLD_UP);
         } else {
             // Free fly: bolt the camera to the craft — look along the nose, with
             // the craft's top as screen-up, so pitch/roll read like a flight
             // stick (S pulls up, W pushes down, Q/E bank the view).
             ship.forward(this.fwd);
-            this.up.set(0, 1, 0).applyQuaternion(ship.orientation).normalize();
+            this.targetUp.set(0, 1, 0).applyQuaternion(ship.orientation).normalize();
         }
+
+        // Ease the up-vector toward its target so roll (Q/E) lags a little
+        // behind the craft instead of snapping 1:1.
+        if (!this.initialized) this.up.copy(this.targetUp);
+        else this.up.lerp(this.targetUp, 1 - Math.exp(-CAM_UP_LERP * dt)).normalize();
 
         // Sit behind and above the ship along the current view/up axes.
         this.desired
