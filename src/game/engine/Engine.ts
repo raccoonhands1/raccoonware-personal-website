@@ -26,9 +26,13 @@ import { gameStore, resetGameStore } from "../state/gameStore";
 import {
     ARCADE_MAX_CRUISE,
     FIXED_DT,
-    LAUNCH_RESTORE_LERP,
     LAUNCH_SHRINK_FLOOR,
     LAUNCH_THRUST,
+    PLANET_SCALE_CLEARANCE,
+    PLANET_SCALE_LERP,
+    PLANET_SCALE_MIN,
+    PLANET_SCALE_NEAR,
+    PLANET_SCALE_RANGE,
     SUPER_CHARGE_TIME,
     SUPER_STEER,
 } from "../constants";
@@ -262,13 +266,9 @@ export class Engine {
         gameStore.distanceToSun = this.ship.position.length();
         gameStore.outOfBounds = outOfBounds;
 
-        // Ease the pad planet back to full size now that we've left the launch.
+        // Planets swell as you approach so they feel truly planet-sized.
         const frameDt = Math.max(FIXED_DT, steps * FIXED_DT);
-        const s = this.launchPlanet.mesh.scale.x;
-        if (s < 0.999) {
-            const t = 1 - Math.exp(-LAUNCH_RESTORE_LERP * frameDt);
-            this.launchPlanet.setVisualScale(s + (1 - s) * t);
-        }
+        this.updatePlanetScales(frameDt);
 
         const next = this.nextTarget();
         gameStore.nextTargetId = next ? next.id : null;
@@ -292,6 +292,26 @@ export class Engine {
     private nextTarget(): Planet | null {
         for (const p of this.planets) if (!p.discovered) return p;
         return null;
+    }
+
+    /**
+     * Visually swell each planet as the ship nears it (physics uses cfg.size).
+     * A clearance guard keeps the scaled surface just below the ship so it never
+     * engulfs you — which also makes the surface fill the view on a close dive.
+     */
+    private updatePlanetScales(dt: number) {
+        const ease = 1 - Math.exp(-PLANET_SCALE_LERP * dt);
+        for (const p of this.planets) {
+            const d = this.ship.position.distanceTo(p.position);
+            const r = p.cfg.size;
+            const farStart = p.cfg.soi * PLANET_SCALE_RANGE;
+            const t = THREE.MathUtils.smoothstep(d, r, farStart); // 0 near -> 1 far
+            const desired = PLANET_SCALE_NEAR + (PLANET_SCALE_MIN - PLANET_SCALE_NEAR) * t;
+            const cap = Math.max(PLANET_SCALE_MIN, (d - PLANET_SCALE_CLEARANCE) / r);
+            const targetScale = Math.min(desired, cap);
+            const cur = p.mesh.scale.x;
+            p.setVisualScale(cur + (targetScale - cur) * ease);
+        }
     }
 
     private planetById(id: string): Planet | null {
