@@ -14,6 +14,7 @@ const AXIS_Z = new THREE.Vector3(0, 0, 1);
 
 // Model fit — tweak if the ship faces the wrong way or is the wrong size.
 const SHIP_MODEL_URL = "/spaceship/scene.gltf";
+const SHIP_EMISSIVE_URL = "/spaceship/textures/Ship_emissive.png";
 const SHIP_MODEL_SIZE = 12; // target largest dimension in world units
 const SHIP_MODEL_YAW = Math.PI; // spin about up so the nose points along -Z
 
@@ -53,6 +54,34 @@ export class Spacecraft {
                 holder.add(model);
                 holder.scale.setScalar(SHIP_MODEL_SIZE / Math.max(size.x, size.y, size.z));
                 holder.rotation.y = SHIP_MODEL_YAW;
+
+                // The model ships with KHR_materials_unlit, so three renders it
+                // as MeshBasicMaterial (full-bright, ignores lights). Convert to
+                // a lit standard material so the sun actually shades the hull;
+                // route the emissive texture into an emissive map for the glow.
+                const emissive = new THREE.TextureLoader().load(SHIP_EMISSIVE_URL);
+                emissive.colorSpace = THREE.SRGBColorSpace;
+                emissive.flipY = false; // match glTF UV convention
+                model.traverse((o) => {
+                    const m = o as THREE.Mesh;
+                    if (!m.isMesh) return;
+                    const old = m.material as THREE.MeshBasicMaterial;
+                    const std = new THREE.MeshStandardMaterial({
+                        map: old.map ?? null,
+                        color: old.color ? old.color.clone() : new THREE.Color(0xffffff),
+                        metalness: 0.2,
+                        roughness: 0.55,
+                        emissive: new THREE.Color(0xffffff),
+                        emissiveMap: emissive,
+                        emissiveIntensity: 1.4,
+                        transparent: old.transparent,
+                        opacity: old.opacity,
+                        alphaTest: old.alphaTest,
+                        side: old.side,
+                    });
+                    m.material = std;
+                    old.dispose();
+                });
 
                 this.mesh.remove(placeholder);
                 placeholder.geometry.dispose();
