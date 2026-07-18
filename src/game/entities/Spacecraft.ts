@@ -66,7 +66,7 @@ export class Spacecraft {
 
                 // 3 flat tones with a bright floor so shadows read as clean
                 // bands rather than going dark.
-                const tones = new Uint8Array([130, 195, 255]);
+                const tones = new Uint8Array([85, 190, 255]);
                 const gradientMap = new THREE.DataTexture(tones, tones.length, 1, THREE.RedFormat);
                 gradientMap.minFilter = THREE.NearestFilter;
                 gradientMap.magFilter = THREE.NearestFilter;
