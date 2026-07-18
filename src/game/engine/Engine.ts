@@ -273,17 +273,18 @@ export class Engine {
         const next = this.nextTarget();
         gameStore.nextTargetId = next ? next.id : null;
 
-        // While orbiting a planet, lock the camera onto THAT planet (visited or
-        // not). Only once you escape its SOI does focus return to the next target.
+        // While orbiting a planet, the camera locks onto THAT planet; otherwise
+        // free-fly is a craft-aligned chase. The nav marker always points at the
+        // next objective.
         const orbiting = gameStore.orbitingPlanetId
             ? this.planetById(gameStore.orbitingPlanetId)
             : null;
-        const focus = orbiting ?? next;
 
         this.camera.update(
             this.ship,
-            focus ? focus.position : null,
-            focus ? focus.cfg.name : "",
+            orbiting ? orbiting.position : null,
+            next ? next.position : null,
+            next ? next.cfg.name : "",
             Math.max(FIXED_DT, steps * FIXED_DT)
         );
     }

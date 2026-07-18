@@ -26,6 +26,7 @@ export class CameraRig {
     private readonly desired = new THREE.Vector3();
     private readonly lookPoint = new THREE.Vector3();
     private readonly fwd = new THREE.Vector3();
+    private readonly up = new THREE.Vector3(0, 1, 0);
     private readonly ndc = new THREE.Vector3();
     private readonly camSpace = new THREE.Vector3();
     private initialized = false;
@@ -71,29 +72,46 @@ export class CameraRig {
         this.camera.up.copy(WORLD_UP);
     }
 
-    update(ship: Spacecraft, targetPos: THREE.Vector3 | null, targetName: string, dt: number) {
-        // View direction = straight at the next target planet (so it sits dead
-        // ahead in frame), falling back to the ship's nose when nothing is left.
-        if (targetPos) this.fwd.subVectors(targetPos, ship.position).normalize();
-        else ship.forward(this.fwd);
+    /**
+     * @param orbitPos  when set (orbiting), the camera focuses on that planet;
+     *                  otherwise it's a craft-aligned free-fly chase.
+     * @param navPos/navName  the next objective, for the DOM nav marker.
+     */
+    update(
+        ship: Spacecraft,
+        orbitPos: THREE.Vector3 | null,
+        navPos: THREE.Vector3 | null,
+        navName: string,
+        dt: number
+    ) {
+        if (orbitPos) {
+            // Orbit focus: look at the planet you're circling, world up.
+            this.fwd.subVectors(orbitPos, ship.position).normalize();
+            this.up.copy(WORLD_UP);
+        } else {
+            // Free fly: bolt the camera to the craft — look along the nose, with
+            // the craft's top as screen-up, so pitch/roll read like a flight
+            // stick (S pulls up, W pushes down, Q/E bank the view).
+            ship.forward(this.fwd);
+            this.up.set(0, 1, 0).applyQuaternion(ship.orientation).normalize();
+        }
 
-        // Sit behind the ship along that view axis, lifted along world up, so the
-        // ship is in the foreground and the target is centered beyond it.
+        // Sit behind and above the ship along the current view/up axes.
         this.desired
             .copy(ship.position)
             .addScaledVector(this.fwd, -CAM_DISTANCE)
-            .addScaledVector(WORLD_UP, CAM_HEIGHT);
+            .addScaledVector(this.up, CAM_HEIGHT);
 
         if (!this.initialized) {
             this.camera.position.copy(this.desired);
             this.initialized = true;
         } else {
-            // Exponential smoothing toward the desired position.
             const t = 1 - Math.exp(-CAM_LERP * dt);
             this.camera.position.lerp(this.desired, t);
         }
 
-        // Look along the view axis, past the ship toward the target.
+        // camera.up drives the roll of the view; look ahead along the view axis.
+        this.camera.up.copy(this.up);
         this.lookPoint.copy(ship.position).addScaledVector(this.fwd, CAM_LOOK_LEAD);
         this.camera.lookAt(this.lookPoint);
 
@@ -101,7 +119,7 @@ export class CameraRig {
         const speedFrac = Math.min(1, gameStore.speed / ARCADE_MAX_TURBO);
         this.easeFov(CAM_BASE_FOV + CAM_FOV_BOOST * speedFrac, dt);
 
-        this.updateNavMarker(targetPos, targetName, ship.position);
+        this.updateNavMarker(navPos, navName, ship.position);
     }
 
     private easeFov(targetFov: number, dt: number) {
