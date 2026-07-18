@@ -10,9 +10,11 @@ import { SceneManager } from "./SceneManager";
 import { CameraRig } from "./CameraRig";
 import { InputController, type InputState } from "./InputController";
 import { FixedClock } from "./clock";
+import * as THREE from "three";
 import { Spacecraft } from "../entities/Spacecraft";
 import { Planet } from "../entities/Planet";
 import { Star } from "../entities/Star";
+import { Trail } from "../entities/Trail";
 import { applyGravity } from "../physics/gravity";
 import { applyArcadeFlight } from "../physics/arcadeFlight";
 import { applyOrbitAssist } from "../physics/orbitAssist";
@@ -40,8 +42,12 @@ export class Engine {
     private readonly guide = new LaunchGuide();
 
     private readonly ship = new Spacecraft();
+    private readonly trail = new Trail();
     private readonly star: Star;
     private readonly planets: Planet[];
+
+    private readonly tailPos = new THREE.Vector3();
+    private readonly fwd = new THREE.Vector3();
     private readonly launchPlanet: Planet; // first in the predetermined sequence
     private readonly launchOnly: Planet[]; // [launchPlanet], reused each launch step
 
@@ -62,6 +68,7 @@ export class Engine {
         });
 
         this.scene.add(this.ship.mesh);
+        this.scene.add(this.trail.line);
 
         resetGameStore();
         gameStore.totalPlanets = this.planets.length;
@@ -73,6 +80,14 @@ export class Engine {
         this.ship.position.copy(pad);
         this.ship.velocity.set(0, 0, 0);
         this.guide.update(this.ship, this.launchPlanet); // orient upright on the pad
+
+        this.trail.reset(this.tailPoint());
+    }
+
+    /** World-space point at the back of the craft (where the trail emits). */
+    private tailPoint(): THREE.Vector3 {
+        this.ship.forward(this.fwd);
+        return this.tailPos.copy(this.ship.position).addScaledVector(this.fwd, -3.2);
     }
 
     start() {
@@ -93,9 +108,13 @@ export class Engine {
     private frame = (nowMs: number) => {
         if (!this.running) return;
         const steps = this.clock.tick(nowMs);
+        const frameDt = Math.max(FIXED_DT, steps * FIXED_DT);
 
         if (gameStore.phase === "launch") this.stepLaunch(steps);
         else this.stepFlight(steps);
+
+        // Light trail streams from the tail while boosting.
+        this.trail.update(this.tailPoint(), gameStore.phase === "flight" && gameStore.turbo, frameDt);
 
         this.scene.render();
     };
@@ -208,13 +227,20 @@ export class Engine {
             this.launchPlanet.setVisualScale(s + (1 - s) * t);
         }
 
-        const target = this.nextTarget();
-        gameStore.nextTargetId = target ? target.id : null;
+        const next = this.nextTarget();
+        gameStore.nextTargetId = next ? next.id : null;
+
+        // While orbiting a planet, lock the camera onto THAT planet (visited or
+        // not). Only once you escape its SOI does focus return to the next target.
+        const orbiting = gameStore.orbitingPlanetId
+            ? this.planetById(gameStore.orbitingPlanetId)
+            : null;
+        const focus = orbiting ?? next;
 
         this.camera.update(
             this.ship,
-            target ? target.position : null,
-            target ? target.cfg.name : "",
+            focus ? focus.position : null,
+            focus ? focus.cfg.name : "",
             Math.max(FIXED_DT, steps * FIXED_DT)
         );
     }
@@ -223,5 +249,9 @@ export class Engine {
     private nextTarget(): Planet | null {
         for (const p of this.planets) if (!p.discovered) return p;
         return null;
+    }
+
+    private planetById(id: string): Planet | null {
+        return this.planets.find((p) => p.id === id) ?? null;
     }
 }
