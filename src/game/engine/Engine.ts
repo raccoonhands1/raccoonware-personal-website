@@ -121,7 +121,8 @@ export class Engine {
         // Light trail streams from the tail while boosting.
         this.trail.update(this.tailPoint(), gameStore.phase === "flight" && gameStore.turbo, frameDt);
 
-        // Hyperspace streaks fade in with speed (peak in turbo).
+        // Hyperspace streaks wrap the ship and curve with its path; fade in with
+        // speed (peak in turbo).
         const warpFrac =
             gameStore.phase === "flight"
                 ? THREE.MathUtils.clamp(
@@ -130,8 +131,7 @@ export class Engine {
                       1
                   )
                 : 0;
-        this.warp.syncTo(this.scene.camera);
-        this.warp.update(warpFrac, frameDt);
+        this.warp.update(this.ship.position, warpFrac, frameDt);
 
         this.scene.render();
     };
