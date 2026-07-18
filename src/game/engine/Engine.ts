@@ -304,13 +304,20 @@ export class Engine {
         for (const p of this.planets) {
             const d = this.ship.position.distanceTo(p.position);
             const r = p.cfg.size;
-            const farStart = p.cfg.soi * PLANET_SCALE_RANGE;
-            const t = THREE.MathUtils.smoothstep(d, r, farStart); // 0 near -> 1 far
-            const desired = PLANET_SCALE_NEAR + (PLANET_SCALE_MIN - PLANET_SCALE_NEAR) * t;
-            const cap = Math.max(PLANET_SCALE_MIN, (d - PLANET_SCALE_CLEARANCE) / r);
-            const targetScale = Math.min(desired, cap);
+
+            // Fixed near-field enlargement, fading to MIN far away. Fixed (not
+            // distance-tied) so perspective keeps growing it as you close in.
+            const fadeStart = p.cfg.soi * PLANET_SCALE_RANGE;
+            const fadeEnd = fadeStart * 3;
+            const near = THREE.MathUtils.clamp((fadeEnd - d) / (fadeEnd - fadeStart), 0, 1);
+            let target = PLANET_SCALE_MIN + (PLANET_SCALE_NEAR - PLANET_SCALE_MIN) * near;
+
+            // Anti-clip safety only: never let the visual surface reach the ship.
+            const safe = Math.max(PLANET_SCALE_MIN, (d - PLANET_SCALE_CLEARANCE) / r);
+            target = Math.min(target, safe);
+
             const cur = p.mesh.scale.x;
-            p.setVisualScale(cur + (targetScale - cur) * ease);
+            p.setVisualScale(cur + (target - cur) * ease);
         }
     }
 

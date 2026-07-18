@@ -52,15 +52,16 @@ export const RADIAL_DAMP = 2.2; // per-second decay of radial (approach) speed
 export const TANGENTIAL_EASE = 1.1; // per-second easing toward circular speed
 
 // Approach scaling (Engine.updatePlanetScales) -----------------------------
-// Planets swell dramatically as you near them so they read as real,
-// planet-sized worlds. Purely visual (physics always uses cfg.size). A
-// clearance guard keeps the visual surface just below the ship so it never
-// engulfs you, which also makes the surface fill your view as you dive in.
-export const PLANET_SCALE_MIN = 0.6; // visual scale when far away
-export const PLANET_SCALE_NEAR = 5.0; // desired scale on close approach (clamped by clearance)
-export const PLANET_SCALE_RANGE = 3.0; // approach begins at this multiple of the SOI
-export const PLANET_SCALE_CLEARANCE = 28; // keep the visual surface this far below the ship
-export const PLANET_SCALE_LERP = 3.0; // easing of the scale change (per second)
+// Planets read small far away and swell to a FIXED near-field enlargement as
+// you approach — fixed (not distance-tied) so that perspective keeps growing
+// them the closer you get, which is what makes them loom and feel planet-sized.
+// Purely visual (physics always uses cfg.size). The clearance clamp only kicks
+// in as an anti-clip safety right at the surface.
+export const PLANET_SCALE_MIN = 0.5; // visual scale when far away (depth cue)
+export const PLANET_SCALE_NEAR = 1.5; // fixed enlargement once you're near
+export const PLANET_SCALE_RANGE = 2.0; // full enlargement within this multiple of the SOI
+export const PLANET_SCALE_CLEARANCE = 28; // anti-clip: keep the surface this far below the ship
+export const PLANET_SCALE_LERP = 4.0; // easing of the scale change (per second)
 
 // Boundary spring ("too far from the sun") ----------------------------------
 export const BOUNDARY_R = 25000; // beyond the outermost planet's SOI
