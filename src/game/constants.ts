@@ -14,8 +14,8 @@ export const FIXED_DT = 1 / 120; // physics step (s); render is decoupled
 export const MAX_SUBSTEPS = 8; // clamp catch-up steps after a slow frame
 
 // Spacecraft ----------------------------------------------------------------
-export const THRUST_ACCEL = 40.0; // u/s^2 (Newtonian; used by the guided launch)
-export const START_RADIUS = 320; // ship spawns this far from the sun
+export const THRUST_ACCEL = 40.0; // u/s^2 (Newtonian; default for ship.applyThrust)
+export const START_ORBIT_ALT = 1.6; // spawn orbit radius as a multiple of the first planet's size
 
 // Floaty rotation — the vessel carries angular momentum so it feels weighty:
 // WASDQE add spin, and it coasts to a stop rather than snapping.

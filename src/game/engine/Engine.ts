@@ -22,20 +22,19 @@ import { applyOrbitAssist } from "../physics/orbitAssist";
 import { applyBoundary } from "../physics/boundary";
 import { applySurfaceFlight } from "../physics/surfaceFlight";
 import { OrbitDetector } from "../systems/OrbitDetector";
-import { LaunchGuide } from "../systems/LaunchGuide";
 import { SurfaceScene } from "../surface/SurfaceScene";
 import { gameStore, resetGameStore } from "../state/gameStore";
 import {
     ARCADE_MAX_CRUISE,
     DEEP_SPACE_MARGIN,
     FIXED_DT,
-    LAUNCH_SHRINK_FLOOR,
-    LAUNCH_THRUST,
+    PLANET_G,
     PLANET_SCALE_CLEARANCE,
     PLANET_SCALE_LERP,
     PLANET_SCALE_MIN,
     PLANET_SCALE_NEAR,
     PLANET_SCALE_RANGE,
+    START_ORBIT_ALT,
     SUPER_CHARGE_TIME,
     SUPER_STEER,
     SURFACE_CEILING,
@@ -61,7 +60,6 @@ export class Engine {
     private readonly input = new InputController();
     private readonly clock = new FixedClock();
     private readonly detector = new OrbitDetector();
-    private readonly guide = new LaunchGuide();
 
     private readonly ship = new Spacecraft();
     private readonly trail = new Trail();
@@ -78,11 +76,8 @@ export class Engine {
 
     private readonly tailPos = new THREE.Vector3();
     private readonly fwd = new THREE.Vector3();
-    private readonly launchPlanet: Planet; // first in the predetermined sequence
-    private readonly launchOnly: Planet[]; // [launchPlanet], reused each launch step
 
     private running = false;
-    private launchDwell = 0; // time spent circularized before launch completes
     private turboHeldTime = 0; // seconds turbo has been continuously held
     private superBoost = false; // hyperspace jump engaged
     private readonly rotInput: InputState = { ...NO_INPUT }; // scratch for scaled steering
@@ -107,15 +102,34 @@ export class Engine {
         resetGameStore();
         gameStore.totalPlanets = this.planets.length;
 
-        // Launch from the first planet in the sequence, sitting on its pad.
-        this.launchPlanet = this.planets[0];
-        this.launchOnly = [this.launchPlanet];
-        const pad = this.guide.init(this.launchPlanet);
-        this.ship.position.copy(pad);
-        this.ship.velocity.set(0, 0, 0);
-        this.guide.update(this.ship, this.launchPlanet); // orient upright on the pad
-
+        this.spawnInOrbit(this.planets[0]);
         this.trail.reset(this.tailPoint());
+    }
+
+    /** Start already circling the first planet — a stable, prograde orbit. */
+    private spawnInOrbit(planet: Planet) {
+        planet.updatePosition(0);
+        const r = planet.cfg.size * START_ORBIT_ALT;
+
+        const radial = new THREE.Vector3(1, 0, 0);
+        this.ship.position.copy(planet.position).addScaledVector(radial, r);
+
+        const tangent = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), radial).normalize();
+        const vCirc = Math.sqrt((PLANET_G * planet.cfg.mass) / r);
+        this.ship.velocity.copy(tangent).multiplyScalar(vCirc);
+        this.ship.angVel.set(0, 0, 0);
+
+        const look = new THREE.Matrix4().lookAt(
+            this.ship.position,
+            new THREE.Vector3().copy(this.ship.position).add(tangent),
+            radial
+        );
+        this.ship.orientation.setFromRotationMatrix(look);
+        this.ship.syncMesh();
+
+        planet.discovered = true;
+        gameStore.discoveredIds.push(planet.id);
+        gameStore.orbitingPlanetId = planet.id;
     }
 
     /** World-space point at the back of the craft (where the trail emits). */
@@ -152,8 +166,7 @@ export class Engine {
         }
         this.landHeldLast = land;
 
-        if (gameStore.phase === "launch") this.stepLaunch(steps);
-        else if (gameStore.phase === "surface") this.stepSurface(steps);
+        if (gameStore.phase === "surface") this.stepSurface(steps);
         else this.stepFlight(steps);
 
         // Light trail streams from the tail while boosting.
@@ -165,77 +178,6 @@ export class Engine {
         }
         this.scene.render();
     };
-
-    // ---- LAUNCH ------------------------------------------------------------
-
-    private stepLaunch(steps: number) {
-        // Only throttle is live; planets are frozen for a stable launch frame.
-        const thrust = this.input.state.thrust;
-        const launchInput: InputState = { ...NO_INPUT, thrust };
-        let progress = gameStore.launchProgress;
-
-        for (let i = 0; i < steps; i++) {
-            progress = this.guide.update(this.ship, this.launchPlanet);
-            // Thrust is throttled by the guide (backs off near the top).
-            this.ship.applyThrust(launchInput, FIXED_DT, LAUNCH_THRUST * this.guide.throttle);
-            const soi = applyGravity(this.ship, this.launchOnly, FIXED_DT);
-            this.guide.governClimb(this.ship, this.launchPlanet); // pace the ~30s ascent
-            // Circularize only near the top so the early climb stays vertical.
-            if (progress >= 0.7) applyOrbitAssist(this.ship, soi, false, FIXED_DT);
-            this.ship.integrate(FIXED_DT);
-            this.clampToPad();
-
-            if (this.guide.isCircularized(this.ship, this.launchPlanet)) {
-                this.launchDwell += FIXED_DT;
-                if (this.launchDwell >= 1.0) {
-                    this.enterFlight();
-                    break;
-                }
-            } else {
-                this.launchDwell = 0;
-            }
-        }
-
-        this.ship.syncMesh();
-        gameStore.launchProgress = progress;
-        gameStore.throttle = thrust ? 1 : 0;
-        gameStore.turbo = false;
-        gameStore.speed = this.ship.velocity.length();
-        gameStore.distanceToSun = this.ship.position.length();
-
-        // Shrink the pad planet as we climb to exaggerate the distance travelled.
-        this.launchPlanet.setVisualScale(1 - (1 - LAUNCH_SHRINK_FLOOR) * progress);
-
-        this.camera.updateLaunch(
-            this.ship,
-            this.launchPlanet,
-            this.guide.up,
-            Math.max(FIXED_DT, steps * FIXED_DT)
-        );
-    }
-
-    /** Keep the ship from sinking through the surface while parked/thrusting up. */
-    private clampToPad() {
-        const rel = this.ship.position.clone().sub(this.launchPlanet.position);
-        const d = rel.length();
-        if (d >= this.launchPlanet.cfg.size) return;
-        rel.normalize();
-        this.ship.position.copy(this.launchPlanet.position).addScaledVector(rel, this.launchPlanet.cfg.size);
-        const vr = this.ship.velocity.dot(rel);
-        if (vr < 0) this.ship.velocity.addScaledVector(rel, -vr); // remove inward velocity
-    }
-
-    private enterFlight() {
-        gameStore.phase = "flight";
-        gameStore.launchProgress = 1;
-        // The launch planet is now logged; its resume panel shows immediately.
-        this.launchPlanet.discovered = true;
-        if (!gameStore.discoveredIds.includes(this.launchPlanet.id)) {
-            gameStore.discoveredIds.push(this.launchPlanet.id);
-        }
-        gameStore.orbitingPlanetId = this.launchPlanet.id;
-        this.camera.resetForChase();
-    }
 
     // ---- FLIGHT ------------------------------------------------------------
 

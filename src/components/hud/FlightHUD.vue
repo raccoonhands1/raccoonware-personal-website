@@ -21,18 +21,6 @@
             ⚠ GRAVITY TETHER ENGAGED — RETURNING TO SYSTEM
         </div>
 
-        <!-- Launch prompt -->
-        <div v-if="isLaunch" class="launch">
-            <div class="launch-title">LAUNCH SEQUENCE</div>
-            <div class="launch-sub">
-                hold <kbd>Shift</kbd> to ride the guided ascent into orbit
-            </div>
-            <div class="bar wide">
-                <div class="bar-fill" :style="{ width: store.launchProgress * 100 + '%' }"></div>
-            </div>
-            <div class="launch-pct">ASCENT {{ Math.round(store.launchProgress * 100) }}%</div>
-        </div>
-
         <!-- Bottom-left: telemetry -->
         <div class="panel bottom-left">
             <div class="readout">
@@ -51,7 +39,7 @@
         </div>
 
         <!-- Super-boost charge / ready / hyperspace banner -->
-        <div v-if="!isLaunch && (store.turbo || store.superBoost)" class="boost">
+        <div v-if="store.turbo || store.superBoost" class="boost">
             <div v-if="store.superBoost" class="boost-active">⏵⏵⏵ HYPERSPACE ⏵⏵⏵</div>
             <template v-else>
                 <div class="boost-label">
@@ -67,8 +55,8 @@
             </template>
         </div>
 
-        <!-- Left: KSP-style throttle / speed meter (flight only) -->
-        <div v-if="!isLaunch" class="throttle" :class="{ turbo: store.turbo }">
+        <!-- Left: KSP-style throttle / speed meter -->
+        <div v-if="!isSurface" class="throttle" :class="{ turbo: store.turbo }">
             <div class="throttle-track">
                 <div class="throttle-fill" :style="{ height: store.throttle * 100 + '%' }"></div>
                 <div v-if="store.turbo" class="throttle-over"></div>
@@ -79,13 +67,7 @@
 
         <!-- Bottom-right: controls -->
         <div class="panel bottom-right">
-            <template v-if="isLaunch">
-                <div class="ctl"><kbd>Shift</kbd> thrust</div>
-                <div class="ctl locked"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · locked</div>
-                <div class="ctl locked"><kbd>Q</kbd><kbd>E</kbd> roll · locked</div>
-                <div class="hint">controls unlock in orbit</div>
-            </template>
-            <template v-else-if="isSurface">
+            <template v-if="isSurface">
                 <div class="ctl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · <kbd>Q</kbd><kbd>E</kbd> roll</div>
                 <div class="ctl"><kbd>Shift</kbd> thrust · <kbd>Ctrl</kbd> brake</div>
                 <div class="ctl"><kbd>L</kbd> take off</div>
@@ -108,7 +90,6 @@ import { RouterLink } from "vue-router";
 import { gameStore } from "@/game/state/gameStore";
 
 const store = gameStore;
-const isLaunch = computed(() => store.phase === "launch");
 const isSurface = computed(() => store.phase === "surface");
 const progressPct = computed(() =>
     store.totalPlanets ? (store.discoveredIds.length / store.totalPlanets) * 100 : 0

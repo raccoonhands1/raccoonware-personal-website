@@ -4,12 +4,11 @@
 
 import { reactive } from "vue";
 
-export type GamePhase = "launch" | "flight" | "surface";
+export type GamePhase = "flight" | "surface";
 
 export interface GameState {
     // Flow
-    phase: GamePhase; // "launch" = guided ascent (thrust only); "flight" = full control
-    launchProgress: number; // 0..1 altitude progress during the launch phase
+    phase: GamePhase; // "flight" = free-flight (start in orbit); "surface" = landed world
 
     // Live telemetry (HUD readouts)
     speed: number; // ship speed, u/s
@@ -41,8 +40,7 @@ export interface GameState {
 }
 
 export const gameStore = reactive<GameState>({
-    phase: "launch",
-    launchProgress: 0,
+    phase: "flight",
     speed: 0,
     throttle: 0,
     turbo: false,
@@ -67,8 +65,7 @@ export const gameStore = reactive<GameState>({
 });
 
 export function resetGameStore() {
-    gameStore.phase = "launch";
-    gameStore.launchProgress = 0;
+    gameStore.phase = "flight";
     gameStore.speed = 0;
     gameStore.throttle = 0;
     gameStore.turbo = false;

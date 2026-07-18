@@ -13,11 +13,8 @@ import {
     CAM_LERP,
     CAM_LOOK_LEAD,
     CAM_UP_LERP,
-    LAUNCH_CAM_DIST,
-    LAUNCH_CAM_LERP,
 } from "../constants";
 import { gameStore } from "../state/gameStore";
-import type { Planet } from "../entities/Planet";
 import type { Spacecraft } from "../entities/Spacecraft";
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
@@ -33,39 +30,8 @@ export class CameraRig {
     private readonly camSpace = new THREE.Vector3();
     private initialized = false;
 
-    private readonly desiredLaunch = new THREE.Vector3();
-
     constructor(camera: THREE.PerspectiveCamera) {
         this.camera = camera;
-    }
-
-    /**
-     * 2D side view of the launch: look straight down the planets' plane (+Y) at
-     * the pad, with the launch radial mapped to screen-up so the ascent reads as
-     * a rocket rising and arcing into orbit.
-     */
-    updateLaunch(ship: Spacecraft, _planet: Planet, launchUp: THREE.Vector3, dt: number) {
-        gameStore.nav.visible = false;
-
-        // Zoom in on the ship and FOLLOW it up: camera sits a fixed distance to
-        // the side (down the orbital plane), tracking the ship as it climbs so
-        // the planet recedes below and the takeoff reads close and fast.
-        this.desiredLaunch.copy(ship.position).addScaledVector(WORLD_UP, LAUNCH_CAM_DIST);
-
-        if (!this.initialized) {
-            this.camera.position.copy(this.desiredLaunch);
-            this.initialized = true;
-        } else {
-            const t = 1 - Math.exp(-LAUNCH_CAM_LERP * dt);
-            this.camera.position.lerp(this.desiredLaunch, t);
-        }
-
-        // Radial-up points to the top of the screen; look at the ship.
-        this.camera.up.copy(launchUp);
-        this.camera.lookAt(ship.position);
-
-        // No speed-warp during the calm guided ascent.
-        this.easeFov(CAM_BASE_FOV, dt);
     }
 
     /** Reset so the next chase-cam update snaps cleanly (used at phase change). */
