@@ -64,7 +64,7 @@ export const PLANET_SCALE_CLEARANCE = 28; // anti-clip: keep the surface this fa
 export const PLANET_SCALE_LERP = 4.0; // easing of the scale change (per second)
 
 // Boundary spring ("too far from the sun") ----------------------------------
-export const BOUNDARY_R = 25000; // beyond the outermost planet's SOI
+export const BOUNDARY_R = 55000; // beyond the outermost planet's SOI
 export const BOUNDARY_K = 0.02; // inward accel per unit past BOUNDARY_R (u/s^2 per u)
 
 // Guided launch (systems/LaunchGuide.ts) ------------------------------------
@@ -110,7 +110,7 @@ export const ORBIT_DWELL = 1.2; // seconds bound inside a SOI before it counts
 
 // Starfield -----------------------------------------------------------------
 export const STAR_COUNT = 3000;
-export const STAR_FIELD_RADIUS = 48000;
+export const STAR_FIELD_RADIUS = 90000;
 
 // Camera --------------------------------------------------------------------
 export const CAM_DISTANCE = 34; // chase distance behind the ship

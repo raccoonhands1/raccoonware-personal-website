@@ -24,7 +24,7 @@
         <!-- Bottom-left: telemetry -->
         <div class="panel bottom-left">
             <div class="readout">
-                <span class="k">SPEED</span><span class="v">{{ store.speed.toFixed(1) }} u/s</span>
+                <span class="k">VELOCITY</span><span class="v">{{ Math.round(store.speed) }} u/s</span>
             </div>
             <div class="readout">
                 <span class="k">SUN DIST</span

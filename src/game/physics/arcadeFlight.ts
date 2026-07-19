@@ -42,7 +42,9 @@ export function applyArcadeFlight(
     if (input.thrust) {
         const cap = superBoost ? SUPER_MAX_SPEED : turbo ? ARCADE_MAX_TURBO : ARCADE_MAX_CRUISE;
         const accel = superBoost ? SUPER_ACCEL : ARCADE_ACCEL;
-        speed = Math.min(cap, speed + accel * dt);
+        // Only accelerate UP TO the cap. If you're already faster (e.g. from a
+        // gravity assist), thrust doesn't clamp you back down — the boost stays.
+        if (speed < cap) speed = Math.min(cap, speed + accel * dt);
     } else if (input.brake) {
         speed = Math.max(0, speed - ARCADE_BRAKE * dt);
     }

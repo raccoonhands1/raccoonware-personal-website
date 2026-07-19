@@ -29,11 +29,6 @@ import {
     DEEP_SPACE_MARGIN,
     FIXED_DT,
     PLANET_G,
-    PLANET_SCALE_CLEARANCE,
-    PLANET_SCALE_LERP,
-    PLANET_SCALE_MIN,
-    PLANET_SCALE_NEAR,
-    PLANET_SCALE_RANGE,
     START_ORBIT_ALT,
     SUPER_CHARGE_TIME,
     SUPER_STEER,
@@ -249,10 +244,6 @@ export class Engine {
             this.ship.velocity.length() >
                 escapeSpeed(soi, this.ship.position.distanceTo(soi.position));
 
-        // Planets swell as you approach so they feel truly planet-sized.
-        const frameDt = Math.max(FIXED_DT, steps * FIXED_DT);
-        this.updatePlanetScales(frameDt);
-
         const next = this.nextTarget();
         gameStore.nextTargetId = next ? next.id : null;
 
@@ -348,33 +339,6 @@ export class Engine {
     private nextTarget(): Planet | null {
         for (const p of this.planets) if (!p.discovered) return p;
         return null;
-    }
-
-    /**
-     * Visually swell each planet as the ship nears it (physics uses cfg.size).
-     * A clearance guard keeps the scaled surface just below the ship so it never
-     * engulfs you — which also makes the surface fill the view on a close dive.
-     */
-    private updatePlanetScales(dt: number) {
-        const ease = 1 - Math.exp(-PLANET_SCALE_LERP * dt);
-        for (const p of this.planets) {
-            const d = this.ship.position.distanceTo(p.position);
-            const r = p.cfg.size;
-
-            // Fixed near-field enlargement, fading to MIN far away. Fixed (not
-            // distance-tied) so perspective keeps growing it as you close in.
-            const fadeStart = p.cfg.soi * PLANET_SCALE_RANGE;
-            const fadeEnd = fadeStart * 3;
-            const near = THREE.MathUtils.clamp((fadeEnd - d) / (fadeEnd - fadeStart), 0, 1);
-            let target = PLANET_SCALE_MIN + (PLANET_SCALE_NEAR - PLANET_SCALE_MIN) * near;
-
-            // Anti-clip safety only: never let the visual surface reach the ship.
-            const safe = Math.max(PLANET_SCALE_MIN, (d - PLANET_SCALE_CLEARANCE) / r);
-            target = Math.min(target, safe);
-
-            const cur = p.mesh.scale.x;
-            p.setVisualScale(cur + (target - cur) * ease);
-        }
     }
 
     private planetById(id: string): Planet | null {

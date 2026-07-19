@@ -20,7 +20,7 @@ export class SceneManager {
             CAM_BASE_FOV,
             canvas.clientWidth / Math.max(canvas.clientHeight, 1),
             1,
-            80000
+            130000
         );
         this.camera.position.set(0, 400, 1200);
 
