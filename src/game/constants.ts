@@ -133,5 +133,6 @@ export const CAM_FOV_LERP = 3.0; // FOV easing (per second)
 export const SUPER_CHARGE_TIME = 5.0; // seconds of continuous turbo to charge
 export const SUPER_MAX_SPEED = 800.0; // top speed during super boost
 export const SUPER_ACCEL = 300.0; // u/s^2 ramp into super-boost speed
+export const SUPER_DECEL = 350.0; // u/s^2 bleed back to cruise after the boost ends
 export const SUPER_STEER = 0.12; // steering authority multiplier while boosting
 export const DEEP_SPACE_MARGIN = 1.5; // super boost needs to be this * SOI clear of any planet

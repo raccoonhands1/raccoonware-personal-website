@@ -31,6 +31,7 @@ import {
     PLANET_G,
     START_ORBIT_ALT,
     SUPER_CHARGE_TIME,
+    SUPER_DECEL,
     SUPER_STEER,
     SURFACE_CEILING,
     SURFACE_MAX_SPEED,
@@ -75,6 +76,7 @@ export class Engine {
     private running = false;
     private turboHeldTime = 0; // seconds turbo has been continuously held
     private superBoost = false; // hyperspace jump engaged
+    private superArmed = false; // decelerate back to cruise after a super boost
     private readonly rotInput: InputState = { ...NO_INPUT }; // scratch for scaled steering
 
     constructor(canvas: HTMLCanvasElement) {
@@ -213,6 +215,23 @@ export class Engine {
             else {
                 this.turboHeldTime = 0;
                 this.superBoost = false;
+            }
+
+            // Post-super deceleration (isolated from gravity assists): after a
+            // hyperspace jump ends, bleed the excess speed back down to cruise so
+            // you don't keep the boost. Coasting gravity-assist gains (which
+            // never engage super boost) are untouched.
+            if (this.superBoost) {
+                this.superArmed = true;
+            } else if (this.superArmed) {
+                const sp = this.ship.velocity.length();
+                if (input.thrust) this.superArmed = false; // took manual control
+                else if (sp > ARCADE_MAX_CRUISE) {
+                    const ns = Math.max(ARCADE_MAX_CRUISE, sp - SUPER_DECEL * FIXED_DT);
+                    this.ship.velocity.multiplyScalar(ns / sp);
+                } else {
+                    this.superArmed = false;
+                }
             }
 
             // Gravity always applies inside a planet's SOI. Slow/bound coasting
