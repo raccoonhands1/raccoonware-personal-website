@@ -65,6 +65,27 @@ export const star: StarConfig = {
     },
 };
 
+// ---- The black hole: a distant, dramatic backdrop ---------------------------
+
+export interface BlackHoleConfig {
+    position: [number, number, number]; // world position (outside the play area)
+    radius: number; // event-horizon (shadow) radius
+    diskInner: number; // accretion disk inner radius, as a multiple of `radius`
+    diskOuter: number; // accretion disk outer radius, as a multiple of `radius`
+    lensStrength: number; // how hard it bends the background light (feel dial)
+}
+
+// Sits high above the ecliptic and well beyond the boundary spring (55000), so
+// it reads as an unreachable feature of the sky that warps the starfield around
+// it as you fly the outer system. Purely visual — no gravity.
+export const blackHole: BlackHoleConfig = {
+    position: [0, 25000, 76000],
+    radius: 9000,
+    diskInner: 1.35,
+    diskOuter: 3.4,
+    lensStrength: 1.6,
+};
+
 // ---- Planets: ordered inner -> outer by orbitRadius -------------------------
 
 // Colossal worlds. Rule: mass ≈ 200 * size, soi ≈ 2.5 * size (a well big enough

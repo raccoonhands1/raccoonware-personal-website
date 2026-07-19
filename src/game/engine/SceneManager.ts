@@ -5,12 +5,16 @@
 import * as THREE from "three";
 import { CAM_BASE_FOV, STAR_COUNT, STAR_FIELD_RADIUS } from "../constants";
 import { planets } from "@/data/solarSystem";
+import { Lensing } from "./Lensing";
+import type { BlackHole } from "../entities/BlackHole";
 
 export class SceneManager {
     readonly scene = new THREE.Scene();
     readonly camera: THREE.PerspectiveCamera;
     readonly renderer: THREE.WebGLRenderer;
     private readonly canvas: HTMLCanvasElement;
+    private lens: Lensing | null = null;
+    private readonly _bufSize = new THREE.Vector2();
 
     constructor(canvas: HTMLCanvasElement) {
         this.canvas = canvas;
@@ -39,8 +43,15 @@ export class SceneManager {
         this.scene.add(obj);
     }
 
+    /** Route the space render through a gravitational-lensing pass for `hole`. */
+    enableLensing(hole: BlackHole) {
+        this.renderer.getDrawingBufferSize(this._bufSize);
+        this.lens = new Lensing(hole, this._bufSize.x, this._bufSize.y);
+    }
+
     render() {
-        this.renderer.render(this.scene, this.camera);
+        if (this.lens) this.lens.render(this.renderer, this.scene, this.camera);
+        else this.renderer.render(this.scene, this.camera);
     }
 
     resize = () => {
@@ -49,10 +60,15 @@ export class SceneManager {
         this.renderer.setSize(w, h, false);
         this.camera.aspect = w / Math.max(h, 1);
         this.camera.updateProjectionMatrix();
+        if (this.lens) {
+            this.renderer.getDrawingBufferSize(this._bufSize);
+            this.lens.setSize(this._bufSize.x, this._bufSize.y);
+        }
     };
 
     dispose() {
         window.removeEventListener("resize", this.resize);
+        this.lens?.dispose();
         this.renderer.dispose();
         this.scene.traverse((o) => {
             const mesh = o as THREE.Mesh;

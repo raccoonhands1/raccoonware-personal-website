@@ -15,6 +15,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Spacecraft } from "../entities/Spacecraft";
 import { Planet } from "../entities/Planet";
 import { Star } from "../entities/Star";
+import { BlackHole } from "../entities/BlackHole";
 import { Trail } from "../entities/Trail";
 import { applyGravity, escapeSpeed } from "../physics/gravity";
 import { applyArcadeFlight } from "../physics/arcadeFlight";
@@ -38,7 +39,7 @@ import {
     SURFACE_RADIUS,
     SURFACE_SPAWN_ALT,
 } from "../constants";
-import { star as starCfg, planets as planetCfgs } from "@/data/solarSystem";
+import { star as starCfg, planets as planetCfgs, blackHole as blackHoleCfg } from "@/data/solarSystem";
 
 const NO_INPUT: InputState = {
     pitch: 0,
@@ -62,6 +63,7 @@ export class Engine {
     private readonly surface = new SurfaceScene();
     private readonly star: Star;
     private readonly planets: Planet[];
+    private readonly blackHole = new BlackHole(blackHoleCfg);
 
     // Ship space-state saved on landing, restored on take-off.
     private readonly savedPos = new THREE.Vector3();
@@ -92,6 +94,9 @@ export class Engine {
             return p;
         });
         this.loadPlanetModels();
+
+        this.scene.add(this.blackHole.group);
+        this.scene.enableLensing(this.blackHole);
 
         this.scene.add(this.ship.mesh);
         this.scene.add(this.trail.line);
@@ -183,6 +188,7 @@ export class Engine {
             this.scene.renderer.render(this.surface.scene, this.scene.camera);
             return;
         }
+        this.blackHole.update(frameDt, this.scene.camera); // turbulence + Doppler beaming
         this.scene.render();
     };
 
