@@ -23,19 +23,19 @@ export const TURN_ACCEL = 2.2; // rad/s^2 added while a rotation key is held
 export const TURN_DAMP = 1.3; // per-second bleed of spin when you let go (low = floaty)
 export const TURN_MAX = 1.5; // rad/s cap on rotation rate
 
-// Arcade throttle flight (physics/arcadeFlight.ts) --------------------------
-// KSP-style throttle/turbo over a "point and go" base:
-//  - Shift accelerates up to the resting max; keep holding at the cap to engage
-//    TURBO and push to the turbo max.
-//  - Ctrl brakes. Letting go coasts (speed retained), only bleeding any turbo
-//    overspeed back down to the resting max.
-//  - Under thrust, momentum swings toward the nose; coasting just drifts.
+// Newtonian throttle flight (physics/arcadeFlight.ts) -----------------------
+// KSP-style thrust with REAL momentum:
+//  - Shift fires along the nose, adding to the velocity vector; reversing your
+//    heading takes real time (250 -> 0 -> -250). Keep holding at the cruise cap
+//    to engage TURBO and push to the turbo max.
+//  - Ctrl brakes (retro-thrust to a stop). Letting go coasts (velocity retained,
+//    no drag) so gravity-assist gains persist.
+//  - The cap only limits the engine; it never bleeds off momentum you already
+//    have, so an assist overspeed survives until you spend it.
 export const ARCADE_MAX_CRUISE = 150.0; // resting top speed (no turbo)
 export const ARCADE_MAX_TURBO = 250.0; // top speed while turbo (Shift held at the cap)
 export const ARCADE_ACCEL = 80.0; // u/s^2 while accelerating (Shift)
 export const ARCADE_BRAKE = 100.0; // u/s^2 while braking (Ctrl)
-export const ARCADE_DECEL = 60.0; // u/s^2 bleed of turbo overspeed back to cruise
-export const ARCADE_REDIRECT = 5.0; // how hard thrust swings momentum to the nose (per s)
 
 // Planet gravity (inside SOI only) ------------------------------------------
 // accel toward planet = PLANET_G * planet.mass / dist^2

@@ -1,12 +1,17 @@
-// Arcade throttle flight (KSP throttle/turbo + No Man's Sky "point and go").
+// Newtonian throttle flight (KSP-style thrust with real momentum).
 //
-//  - Shift accelerates up to the resting max; once you're at the cap and keep
-//    holding, TURBO engages and pushes you to the turbo max.
-//  - Ctrl brakes.
-//  - Neither held: you coast, KEEPING your speed (space has no friction). This
-//    is what lets a gravity assist's speed change actually persist.
-//  - Under thrust the momentum swings toward the nose (so turning + thrust
-//    commits to the new heading); coasting just drifts along your velocity.
+//  - Shift fires the engine along the NOSE, adding to the velocity VECTOR.
+//    Thrusting opposite your drift genuinely decelerates you through zero and
+//    back up the other way (250 -> 0 -> -250) — no instant redirect. Turning
+//    then thrusting takes real time to reverse your heading.
+//  - Once you're at the cruise cap and keep holding, TURBO raises the cap.
+//  - Ctrl brakes (retro-thrust along velocity, easing to a dead stop).
+//  - Neither held: you coast, KEEPING your velocity (space has no friction).
+//    This is what lets a gravity assist's speed change actually persist.
+//
+// The speed cap only limits the engine — it never bleeds off momentum you
+// already have, so a gravity-assist overspeed survives (you just can't add to
+// it under power until you've slowed below the cap).
 //
 // Returns whether turbo is currently engaged (for the HUD).
 
@@ -16,7 +21,6 @@ import {
     ARCADE_BRAKE,
     ARCADE_MAX_CRUISE,
     ARCADE_MAX_TURBO,
-    ARCADE_REDIRECT,
     SUPER_ACCEL,
     SUPER_MAX_SPEED,
 } from "../constants";
@@ -24,7 +28,6 @@ import type { InputState } from "../engine/InputController";
 import type { Spacecraft } from "../entities/Spacecraft";
 
 const facing = new THREE.Vector3();
-const dir = new THREE.Vector3();
 
 export function applyArcadeFlight(
     ship: Spacecraft,
@@ -34,7 +37,7 @@ export function applyArcadeFlight(
 ): boolean {
     ship.forward(facing);
     const v = ship.velocity;
-    let speed = v.length();
+    const speed = v.length();
 
     // Turbo: holding Shift once you're already at (or above) the cruise cap.
     const turbo = input.thrust && speed >= ARCADE_MAX_CRUISE - 0.5;
@@ -42,26 +45,28 @@ export function applyArcadeFlight(
     if (input.thrust) {
         const cap = superBoost ? SUPER_MAX_SPEED : turbo ? ARCADE_MAX_TURBO : ARCADE_MAX_CRUISE;
         const accel = superBoost ? SUPER_ACCEL : ARCADE_ACCEL;
-        // Only accelerate UP TO the cap. If you're already faster (e.g. from a
-        // gravity assist), thrust doesn't clamp you back down — the boost stays.
-        if (speed < cap) speed = Math.min(cap, speed + accel * dt);
+
+        // Real Newtonian thrust: push the engine's acceleration along the nose
+        // onto the velocity VECTOR. This is the whole point — reversing takes
+        // real momentum, so a flipped 180 slows you to a stop before you build
+        // speed the other way.
+        v.addScaledVector(facing, accel * dt);
+
+        // Speed cap that never fights momentum you already carry: if this push
+        // sped you up PAST the cap, clamp back — but never below the speed you
+        // came in with, so a gravity-assist overspeed is preserved. Retro-thrust
+        // (which slows you) is never clamped, so you can always decelerate.
+        const newSpeed = v.length();
+        const limit = Math.max(cap, speed);
+        if (newSpeed > limit) v.multiplyScalar(limit / newSpeed);
     } else if (input.brake) {
-        speed = Math.max(0, speed - ARCADE_BRAKE * dt);
+        // Retro-thrust opposite the current velocity, easing to a dead stop.
+        const ns = Math.max(0, speed - ARCADE_BRAKE * dt);
+        if (ns < 1e-4) v.set(0, 0, 0);
+        else v.multiplyScalar(ns / speed);
     }
-    // Otherwise coasting: speed is retained (no drag), so gravity-assist gains
-    // and turbo speed persist until you brake.
+    // Otherwise coasting: velocity is untouched (no drag), so gravity-assist
+    // gains and turbo speed persist until you thrust against them or brake.
 
-    if (speed < 1e-4) {
-        v.set(0, 0, 0);
-        return false;
-    }
-
-    if (v.lengthSq() > 1e-8) dir.copy(v).multiplyScalar(1 / v.length());
-    else dir.copy(facing);
-
-    // Under thrust, swing momentum toward the nose; coasting/braking drifts.
-    if (input.thrust) dir.lerp(facing, Math.min(1, ARCADE_REDIRECT * dt)).normalize();
-
-    v.copy(dir).multiplyScalar(speed);
     return turbo;
 }

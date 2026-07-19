@@ -1,7 +1,9 @@
-// A small glowing light trail streamed from the back of the ship during turbo.
+// A small glowing light trail streamed from the back of the ship while the
+// engine fires PROGRADE (thrusting along the way you're actually moving).
 // It's a world-space polyline of the tail's recent positions, brightest at the
 // head and fading to black (additive blending) toward the tail. A `strength`
-// value eases the whole thing in/out so it appears only while boosting.
+// value eases the whole thing in/out; the caller passes an intensity that drops
+// as the thrust direction tilts away from the velocity (0 when retro-thrusting).
 
 import * as THREE from "three";
 
@@ -47,12 +49,16 @@ export class Trail {
         this.line.geometry.attributes.position.needsUpdate = true;
     }
 
-    /** Advance the trail by one render frame. `active` = boosting. */
-    update(tail: THREE.Vector3, active: boolean, dt: number) {
+    /**
+     * Advance the trail by one render frame. `intensity` (0..1) is how hard the
+     * exhaust should show: full when thrusting along your heading, fading to 0
+     * as the thrust tilts away from your velocity (retro-thrust draws nothing).
+     */
+    update(tail: THREE.Vector3, intensity: number, dt: number) {
         if (!this.seeded) this.reset(tail);
 
         // Ease strength toward the target so the trail fades in/out smoothly.
-        const target = active ? 1 : 0;
+        const target = Math.max(0, Math.min(1, intensity));
         this.strength += (target - this.strength) * Math.min(1, 8 * dt);
 
         // Shift the history back one slot and insert the new tail at the head.

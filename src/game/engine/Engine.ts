@@ -166,8 +166,18 @@ export class Engine {
         if (gameStore.phase === "surface") this.stepSurface(steps);
         else this.stepFlight(steps);
 
-        // Light trail streams from the tail while boosting.
-        this.trail.update(this.tailPoint(), gameStore.phase === "flight" && gameStore.turbo, frameDt);
+        // Light trail streams from the tail only when the engine fires PROGRADE:
+        // intensity = how aligned the nose (thrust) is with the velocity, so it
+        // fades out as you tilt off your heading and shows nothing when you're
+        // retro-thrusting to reverse. tailPoint() leaves the nose dir in this.fwd.
+        const tail = this.tailPoint();
+        let trailIntensity = 0;
+        if (gameStore.phase === "flight" && this.input.state.thrust) {
+            const v = this.ship.velocity;
+            const spd = v.length();
+            if (spd > 1e-3) trailIntensity = Math.max(0, this.fwd.dot(v) / spd);
+        }
+        this.trail.update(tail, trailIntensity, frameDt);
 
         if (gameStore.phase === "surface") {
             this.scene.renderer.render(this.surface.scene, this.scene.camera);
