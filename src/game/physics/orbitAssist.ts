@@ -1,9 +1,13 @@
-// Orbit-capture assist — the thing that makes orbiting *easy* despite there
-// being no brake key. While you're COASTING inside a planet's SOI, it bleeds
-// off the radial (approach/recession) part of your velocity and eases the
-// tangential part toward the local circular-orbit speed. Net effect: fly into a
-// well, let go of thrust, and you fall into a clean circle within a couple of
-// seconds — even if you arrived fast or head-on.
+// Orbit-capture assist — makes settling into orbit easy. While you're COASTING
+// inside a planet's SOI *and moving slowly enough to be gravitationally bound*,
+// it bleeds off the radial (approach/recession) part of your velocity and eases
+// the tangential part toward the local circular-orbit speed, so a gentle
+// approach falls into a clean circle within a couple of seconds.
+//
+// It deliberately does NOT run when you're UNBOUND (speed above escape speed):
+// a fast flyby is left to pure gravity so you can slingshot / gravity-assist
+// around a world instead of being auto-captured. Brake near a planet to drop
+// below escape speed and let it capture you.
 //
 // It only runs when NOT thrusting, so holding Shift is still full manual
 // control (you can always burn your way out of an orbit).
@@ -18,20 +22,26 @@ const vTan = new THREE.Vector3(); // tangential velocity component
 const desired = new THREE.Vector3(); // target tangential velocity
 const up = new THREE.Vector3(0, 1, 0);
 
+/** Returns true if it captured/circularized (i.e. you were bound). */
 export function applyOrbitAssist(
     ship: Spacecraft,
     planet: Planet | null,
     thrusting: boolean,
     dt: number
-) {
-    if (!planet || thrusting) return;
+): boolean {
+    if (!planet || thrusting) return false;
 
     n.subVectors(ship.position, planet.position);
     const d = n.length();
-    if (d < 1e-3) return;
+    if (d < 1e-3) return false;
     n.multiplyScalar(1 / d);
 
     const v = ship.velocity;
+
+    // Unbound (hyperbolic) flyby: leave it to gravity — this is the slingshot.
+    const escape = Math.sqrt((2 * PLANET_G * planet.cfg.mass) / d);
+    if (v.length() > escape) return false;
+
     const vRadMag = v.dot(n);
     vTan.copy(v).addScaledVector(n, -vRadMag); // v minus its radial part
 
@@ -53,4 +63,5 @@ export function applyOrbitAssist(
 
     // Recompose velocity from the damped radial + eased tangential parts.
     v.copy(n).multiplyScalar(newRadMag).add(vTan);
+    return true;
 }

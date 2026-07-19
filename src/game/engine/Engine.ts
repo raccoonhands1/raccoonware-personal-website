@@ -16,7 +16,7 @@ import { Spacecraft } from "../entities/Spacecraft";
 import { Planet } from "../entities/Planet";
 import { Star } from "../entities/Star";
 import { Trail } from "../entities/Trail";
-import { applyGravity } from "../physics/gravity";
+import { applyGravity, escapeSpeed } from "../physics/gravity";
 import { applyArcadeFlight } from "../physics/arcadeFlight";
 import { applyOrbitAssist } from "../physics/orbitAssist";
 import { applyBoundary } from "../physics/boundary";
@@ -185,6 +185,7 @@ export class Engine {
         let outOfBounds = false;
         let turbo = false;
         let deepSpace = true;
+        let soi: Planet | null = null;
 
         for (let i = 0; i < steps; i++) {
             const input = this.input.state;
@@ -219,9 +220,10 @@ export class Engine {
                 this.superBoost = false;
             }
 
-            // Gravity + auto-orbit still apply inside a planet's SOI, so coasting
-            // in captures you into orbit (which reveals the resume panel).
-            const soi = applyGravity(this.ship, this.planets, FIXED_DT);
+            // Gravity always applies inside a planet's SOI. Slow/bound coasting
+            // gets circularized (auto-capture); a fast (unbound) flyby is left to
+            // pure gravity so you can slingshot — a gravity assist.
+            soi = applyGravity(this.ship, this.planets, FIXED_DT);
             applyOrbitAssist(this.ship, soi, input.thrust, FIXED_DT);
             outOfBounds = applyBoundary(this.ship, FIXED_DT);
             this.ship.integrate(FIXED_DT);
@@ -239,6 +241,13 @@ export class Engine {
         gameStore.deepSpace = deepSpace;
         gameStore.distanceToSun = this.ship.position.length();
         gameStore.outOfBounds = outOfBounds;
+
+        // Gravity assist: inside a SOI but moving too fast to be captured — pure
+        // gravity is bending your path (a slingshot).
+        gameStore.gravityAssist =
+            soi !== null &&
+            this.ship.velocity.length() >
+                escapeSpeed(soi, this.ship.position.distanceTo(soi.position));
 
         // Planets swell as you approach so they feel truly planet-sized.
         const frameDt = Math.max(FIXED_DT, steps * FIXED_DT);

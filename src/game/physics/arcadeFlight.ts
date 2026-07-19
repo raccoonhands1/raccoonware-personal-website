@@ -3,8 +3,8 @@
 //  - Shift accelerates up to the resting max; once you're at the cap and keep
 //    holding, TURBO engages and pushes you to the turbo max.
 //  - Ctrl brakes.
-//  - Neither held: you coast, keeping your speed — except any turbo overspeed
-//    bleeds back down to the resting max.
+//  - Neither held: you coast, KEEPING your speed (space has no friction). This
+//    is what lets a gravity assist's speed change actually persist.
 //  - Under thrust the momentum swings toward the nose (so turning + thrust
 //    commits to the new heading); coasting just drifts along your velocity.
 //
@@ -14,7 +14,6 @@ import * as THREE from "three";
 import {
     ARCADE_ACCEL,
     ARCADE_BRAKE,
-    ARCADE_DECEL,
     ARCADE_MAX_CRUISE,
     ARCADE_MAX_TURBO,
     ARCADE_REDIRECT,
@@ -46,11 +45,9 @@ export function applyArcadeFlight(
         speed = Math.min(cap, speed + accel * dt);
     } else if (input.brake) {
         speed = Math.max(0, speed - ARCADE_BRAKE * dt);
-    } else if (speed > ARCADE_MAX_CRUISE) {
-        // Coasting above the resting max: bleed the turbo overspeed away.
-        speed = Math.max(ARCADE_MAX_CRUISE, speed - ARCADE_DECEL * dt);
     }
-    // Otherwise coasting at/below cruise: speed is retained.
+    // Otherwise coasting: speed is retained (no drag), so gravity-assist gains
+    // and turbo speed persist until you brake.
 
     if (speed < 1e-4) {
         v.set(0, 0, 0);

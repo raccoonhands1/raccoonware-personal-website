@@ -55,6 +55,9 @@
             </template>
         </div>
 
+        <!-- Gravity-assist slingshot banner -->
+        <div v-if="store.gravityAssist && !isSurface" class="assist">↺ GRAVITY ASSIST</div>
+
         <!-- Left: KSP-style throttle / speed meter -->
         <div v-if="!isSurface" class="throttle" :class="{ turbo: store.turbo }">
             <div class="throttle-track">
@@ -353,6 +356,16 @@ const progressPct = computed(() =>
     color: #cfe4ff;
     text-shadow: 0 0 16px rgba(160, 210, 255, 0.9);
     animation: blink 0.5s step-start infinite;
+}
+.assist {
+    position: absolute;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 15px;
+    letter-spacing: 0.22em;
+    color: #b9a3ff;
+    text-shadow: 0 0 14px rgba(157, 123, 255, 0.7);
 }
 kbd {
     display: inline-block;
