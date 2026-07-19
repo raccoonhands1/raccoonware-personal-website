@@ -3,18 +3,26 @@
 // their meshes here; the Engine calls render() each frame.
 
 import * as THREE from "three";
-import { CAM_BASE_FOV, STAR_COUNT, STAR_FIELD_RADIUS } from "../constants";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import {
+    BLOOM_RADIUS,
+    BLOOM_STRENGTH,
+    BLOOM_THRESHOLD,
+    CAM_BASE_FOV,
+    STAR_COUNT,
+    STAR_FIELD_RADIUS,
+} from "../constants";
 import { planets } from "@/data/solarSystem";
-import { Lensing } from "./Lensing";
-import type { BlackHole } from "../entities/BlackHole";
 
 export class SceneManager {
     readonly scene = new THREE.Scene();
     readonly camera: THREE.PerspectiveCamera;
     readonly renderer: THREE.WebGLRenderer;
     private readonly canvas: HTMLCanvasElement;
-    private lens: Lensing | null = null;
-    private readonly _bufSize = new THREE.Vector2();
+    private readonly composer: EffectComposer;
 
     constructor(canvas: HTMLCanvasElement) {
         this.canvas = canvas;
@@ -36,6 +44,24 @@ export class SceneManager {
         this.scene.add(this.buildStarfield());
         for (const ring of this.buildOrbitRings()) this.scene.add(ring);
 
+        // Post-processing: threshold bloom so the HDR accretion disk / photon
+        // ring (and the sun) glow. RenderPass -> bloom -> OutputPass (which does
+        // the sRGB conversion, so the base scene still looks the same).
+        this.composer = new EffectComposer(this.renderer);
+        this.composer.addPass(new RenderPass(this.scene, this.camera));
+        const w = this.canvas.clientWidth || window.innerWidth;
+        const h = this.canvas.clientHeight || window.innerHeight;
+        this.composer.addPass(
+            new UnrealBloomPass(
+                new THREE.Vector2(w, h),
+                BLOOM_STRENGTH,
+                BLOOM_RADIUS,
+                BLOOM_THRESHOLD
+            )
+        );
+        this.composer.addPass(new OutputPass());
+        this.composer.setSize(w, h);
+
         window.addEventListener("resize", this.resize);
     }
 
@@ -43,32 +69,22 @@ export class SceneManager {
         this.scene.add(obj);
     }
 
-    /** Route the space render through a gravitational-lensing pass for `hole`. */
-    enableLensing(hole: BlackHole) {
-        this.renderer.getDrawingBufferSize(this._bufSize);
-        this.lens = new Lensing(hole, this._bufSize.x, this._bufSize.y);
-    }
-
     render() {
-        if (this.lens) this.lens.render(this.renderer, this.scene, this.camera);
-        else this.renderer.render(this.scene, this.camera);
+        this.composer.render();
     }
 
     resize = () => {
         const w = this.canvas.clientWidth || window.innerWidth;
         const h = this.canvas.clientHeight || window.innerHeight;
         this.renderer.setSize(w, h, false);
+        this.composer?.setSize(w, h);
         this.camera.aspect = w / Math.max(h, 1);
         this.camera.updateProjectionMatrix();
-        if (this.lens) {
-            this.renderer.getDrawingBufferSize(this._bufSize);
-            this.lens.setSize(this._bufSize.x, this._bufSize.y);
-        }
     };
 
     dispose() {
         window.removeEventListener("resize", this.resize);
-        this.lens?.dispose();
+        this.composer.dispose();
         this.renderer.dispose();
         this.scene.traverse((o) => {
             const mesh = o as THREE.Mesh;

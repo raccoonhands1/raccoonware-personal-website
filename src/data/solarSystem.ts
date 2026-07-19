@@ -65,25 +65,45 @@ export const star: StarConfig = {
     },
 };
 
-// ---- The black hole: a distant, dramatic backdrop ---------------------------
+// ---- The black hole: a visitable, fly-around landmark -----------------------
 
 export interface BlackHoleConfig {
-    position: [number, number, number]; // world position (outside the play area)
-    radius: number; // event-horizon (shadow) radius
+    position: [number, number, number]; // world position (reachable, inside the boundary)
+    radius: number; // event-horizon (Schwarzschild) radius, world units
     diskInner: number; // accretion disk inner radius, as a multiple of `radius`
     diskOuter: number; // accretion disk outer radius, as a multiple of `radius`
-    lensStrength: number; // how hard it bends the background light (feel dial)
+    bounding: number; // raymarch volume radius, as a multiple of `radius`
+    tiltNormal: [number, number, number]; // disk spin-axis (its face tilt)
+    lensing: number; // light-bending strength (feel dial)
+    dopplerStrength: number; // relativistic beaming asymmetry (0..~1.5)
+    rotationSpeed: number; // disk swirl / Keplerian rotation speed
+    steps: number; // raymarch steps per pixel — quality vs. performance
+    tempFalloff: number; // temperature profile exponent (higher = thinner hot inner rim)
+    turbScale: number; // turbulence frequency
+    turbSharpness: number; // filament sharpness (higher = wispier)
+    diskBrightness: number; // HDR disk brightness (feeds the bloom pass)
 }
 
-// Sits high above the ecliptic and well beyond the boundary spring (55000), so
-// it reads as an unreachable feature of the sky that warps the starfield around
-// it as you fly the outer system. Purely visual — no gravity.
+// A raymarched Schwarzschild black hole (technique ported from dgreenheck/
+// webgpu-black-hole into a WebGL shader; see entities/BlackHole.ts). It lives
+// ABOVE the ecliptic and inside the boundary spring (55000), so you can fly your
+// ship out to it and circle it in one seamless view. Purely visual — no gravity,
+// so the tuned orbital physics are untouched.
 export const blackHole: BlackHoleConfig = {
-    position: [0, 25000, 76000],
-    radius: 9000,
-    diskInner: 1.35,
-    diskOuter: 3.4,
-    lensStrength: 1.6,
+    position: [0, 6000, 9000],
+    radius: 900,
+    diskInner: 2.6,
+    diskOuter: 6.0,
+    bounding: 8.0,
+    tiltNormal: [0.28, 1.0, 0.16],
+    lensing: 1.0,
+    dopplerStrength: 1.0,
+    rotationSpeed: 0.6,
+    steps: 80,
+    tempFalloff: 2.2,
+    turbScale: 1.8,
+    turbSharpness: 3.5,
+    diskBrightness: 2.6,
 };
 
 // ---- Planets: ordered inner -> outer by orbitRadius -------------------------

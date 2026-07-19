@@ -96,7 +96,6 @@ export class Engine {
         this.loadPlanetModels();
 
         this.scene.add(this.blackHole.group);
-        this.scene.enableLensing(this.blackHole);
 
         this.scene.add(this.ship.mesh);
         this.scene.add(this.trail.line);

@@ -125,6 +125,14 @@ export const CAM_BASE_FOV = 60; // resting field of view (deg)
 export const CAM_FOV_BOOST = 42; // extra FOV added at full speed (deg)
 export const CAM_FOV_LERP = 3.0; // FOV easing (per second)
 
+// Bloom (post-processing) ----------------------------------------------------
+// A selective bloom over the space scene: only HDR-bright pixels (the black
+// hole's accretion disk + photon ring, the sun) exceed the threshold and glow.
+// This is what gives the black hole dgreenheck's luminous look.
+export const BLOOM_STRENGTH = 0.9; // glow intensity
+export const BLOOM_RADIUS = 0.4; // glow spread
+export const BLOOM_THRESHOLD = 0.85; // brightness above which pixels bloom
+
 // Super boost / hyperspace jump ---------------------------------------------
 // Hold turbo (Shift at the cap) for SUPER_CHARGE_TIME seconds to charge, then
 // press Space to engage — but ONLY in deep space (clear of every planet's SOI).
