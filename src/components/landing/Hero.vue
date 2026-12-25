@@ -68,7 +68,7 @@ function onScroll() {
 }
 
 /** Whatever you're building right now — swap this one line to update the bar. */
-const currentProject = 'Ascent : Fitness Battles'
+const currentProject = 'Contract project'
 
 // One line now, so no index numbers.
 const statement = [
