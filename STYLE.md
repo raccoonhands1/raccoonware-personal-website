@@ -110,9 +110,11 @@ annotated. They are **not** decoration draped over the content.
   swells and collapses as it spins out — spread round the whole piece, on
   staggered timings that start once the cat has landed.
   The same layer twitches the back ear now and then (re-pivoted to its base)
-  and sweeps a sheen across the bolts: each bolt's fill is a gradient of its
-  own colour with a narrow lighter band, and the band slides from tip to far
-  end, twice per loop per bolt, staggered. Star paths are
+.
+- When the intro finishes, Layer 1 hands off (exit time 100%) to `wobble`, a
+  6s loop that slowly deforms every bolt: each point drifts a few px across
+  the bolt and a little along it on its own rhythm, tips anchored. It has to
+  be on Layer 1 because the intro owns those vertices. Star paths are
   recentred so they pivot on their own centre. CSS never fades or moves the
   canvas.
 - The cat's face follows the cursor anywhere on the page: the .riv's hit
