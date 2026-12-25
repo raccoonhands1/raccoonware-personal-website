@@ -22,7 +22,7 @@ const size = ref(sizes[1].value)
   <PageShell>
     <SiteBar />
     <div class="viewer" :style="{ background: bg }">
-      <div class="viewer__stage" :style="{ height: size, width: `calc(${size} * 124 / 112)` }">
+      <div class="viewer__stage" :style="{ height: size, width: `calc(${size} * 150 / 124)` }">
         <RiveCanvas src="/cat-walk.riv" fit="Contain" alignment="Center" />
       </div>
       <div class="viewer__controls">

@@ -104,7 +104,7 @@ const run = computed(() => `${line.value}  //////////////  `)
 
 .ticker__cat {
   display: inline-block;
-  width: 2.7em !important;
+  width: 2.95em !important;
   height: 2.45em !important;
   margin: 0 1.1em;
 }
