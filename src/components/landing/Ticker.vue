@@ -24,7 +24,7 @@ const run = computed(() => `${line.value}  //////////////  `)
 </script>
 
 <template>
-  <div class="ticker" :class="{ 'ticker--v': vertical }">
+  <div class="ticker" :class="{ 'ticker--v': vertical, 'ticker--cats': cats }">
     <span class="ticker__cap">{{ reverse ? '◂' : '▸' }}</span>
     <div class="ticker__viewport">
       <div
@@ -96,12 +96,17 @@ const run = computed(() => `${line.value}  //////////////  `)
   align-items: center;
 }
 
-/* Walking-cat separator: about two text lines tall, a little air each side. */
+/* Walking-cat separator. The rail clips overflow, so a ticker with cats
+   gets a little more height and the cat fits inside it whole. */
+.ticker--cats {
+  padding-block: 0.15rem;
+}
+
 .ticker__cat {
   display: inline-block;
-  width: 2.9em !important;
-  height: 2.1em !important;
-  margin: -0.6em 1.2em -0.5em;
+  width: 2.7em !important;
+  height: 2.45em !important;
+  margin: 0 1.1em;
 }
 
 @keyframes ticker-scroll {
