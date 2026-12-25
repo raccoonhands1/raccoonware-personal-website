@@ -2,86 +2,134 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { resume } from '../../data/resume'
 
-// Awards, one row each. As a row scrolls up the screen its own yarn ball
-// rolls across, unspooling an uneven yarn trail that becomes the row's
-// dividing line, and the award reveals behind the ball. Rows alternate:
-// left to right, then right to left, and so on. Scroll-linked, so the balls
-// roll back if you scroll up.
+// Awards, one row each (however many there are), each with its own yarn
+// ball. When a row first comes into view its ball plays a one-off entry: it
+// rolls across, covering the award, unspooling an uneven yarn trail that
+// becomes the row's dividing line, and leaves the award behind it. Rows
+// alternate: right to left first, then left to right, and so on. Each row
+// plays independently as it appears. The last row's ball eases out, stops
+// partway across and stays there.
 
 const awards = resume.achievements
-const BALL_R = 22
-const H = 60            // trail lane height (svg units = px)
+const ROW_H = 176                // each award row; the ball spans it
 
 const rows = ref<HTMLElement[]>([])
 const progress = ref<number[]>(awards.map(() => 0))
 const width = ref(1000)
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const R = ROW_H / 2 - 6          // ball radius: covers the row's text
+const TRAIL_Y = ROW_H - 7        // the trail runs along the bottom of the row
+
 /** Deterministic, smooth unevenness for row i at x (0..1). */
 function wobble(i: number, u: number) {
   const a = 1 + i * 1.7
   return (
-    7 * Math.sin(2 * Math.PI * (1.3 * u + 0.17 * a)) +
-    4 * Math.sin(2 * Math.PI * (3.1 * u + 0.41 * a)) +
-    2 * Math.sin(2 * Math.PI * (7.7 * u + 0.73 * a))
+    2.6 * Math.sin(2 * Math.PI * (1.3 * u + 0.17 * a)) +
+    1.6 * Math.sin(2 * Math.PI * (3.1 * u + 0.41 * a)) +
+    0.9 * Math.sin(2 * Math.PI * (7.7 * u + 0.73 * a))
   )
 }
 
-/** Trail from the start side to the ball, plus the ball's position. */
+const LAST_STOP = 0.7        // the ball comes to rest this far across the last row
+const ltrOf = (i: number) => i % 2 === 1                     // first row: right to left
+const isLast = (i: number) => i === awards.length - 1
+/** How far the ball's centre travels across row i. */
+function run(i: number) {
+  const w = width.value
+  return isLast(i) ? R + LAST_STOP * w : w + 2 * R
+}
+
+/** The trail laid so far, and the ball, for row i. The ball enters past one
+ *  edge and rolls off the other (on the last row it stops partway); the trail
+ *  runs from the start edge to the ball. */
 function lane(i: number) {
   const p = progress.value[i] ?? 0
   const w = width.value
-  const ltr = i % 2 === 0
-  const margin = BALL_R + 6
-  const N = 80
-  const pts: [number, number][] = []
+  const ltr = ltrOf(i)
+  const cx = -R + p * run(i)                     // ball centre from the start edge
+  const bx = ltr ? cx : w - cx
+  const N = 90
+  const pts: string[] = []
+  const from = ltr ? 0 : w
+  const to = Math.min(Math.max(bx, 0), w)
   for (let k = 0; k <= N; k++) {
-    const t = (p * k) / N                         // fraction of the run laid so far
-    const u = ltr ? t : 1 - t                     // position across the row
-    pts.push([margin + u * (w - 2 * margin), H / 2 + wobble(i, u)])
+    const x = from + ((to - from) * k) / N
+    pts.push(`${x.toFixed(1)},${(TRAIL_Y + wobble(i, x / w)).toFixed(1)}`)
   }
-  const [bx, by] = pts[pts.length - 1]
-  let len = 0
-  for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1])
+  // each ball turns by the distance it has rolled, in its direction of travel
+  const rolled = (ltr ? 1 : -1) * p * run(i)
+  const resting = isLast(i) && p >= 1
   return {
-    d: 'M' + pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L'),
+    d: p > 0 ? 'M' + pts.join(' L') : '',
     bx,
-    by: by - BALL_R + 3,                          // the ball sits on its trail
-    // rolling: turns by the distance travelled, direction follows travel
-    angle: ((ltr ? 1 : -1) * len / BALL_R) * (180 / Math.PI),
+    by: TRAIL_Y - R + 6,
+    angle: (rolled / R) * (180 / Math.PI),
+    // the award shows only behind the ball
+    clip: resting ? 'none' : ltr ? `inset(0 ${Math.max(0, w - bx)}px 0 0)` : `inset(0 0 0 ${Math.max(0, bx)}px)`,
     p,
-    ltr,
+    ball: p > 0 && (p < 1 || isLast(i)),
   }
 }
 
-let queued = false
-function update() {
-  queued = false
-  const vh = window.innerHeight
-  const lane0 = rows.value[0]?.querySelector('svg')
-  if (lane0) width.value = lane0.clientWidth
-  progress.value = rows.value.map((el) => {
-    if (reduced) return 1
-    const r = el.getBoundingClientRect()
-    // rolls as the row travels from 85% to 62% of the way down the screen,
-    // a short window, so the balls go roughly one at a time
-    return Math.min(Math.max((vh * 0.85 - r.top) / (vh * 0.23), 0), 1)
+const DURATION = 850        // ms for a full-width row
+const starts: (number | null)[] = awards.map(() => null)
+const LAST_DURATION = 2400   // the last row is a slow glide to rest
+const durationOf = (i: number) => isLast(i) ? LAST_DURATION : DURATION * (run(i) / (width.value + 2 * R))
+let raf = 0
+let observer: IntersectionObserver | null = null
+
+// constant speed row to row, so the ball keeps its momentum; only the last
+// row eases out as it comes to rest
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
+
+function tick(now: number) {
+  let running = false
+  progress.value = progress.value.map((_, i) => {
+    const t0 = starts[i]
+    if (t0 === null) return 0
+    const t = Math.min(Math.max((now - t0) / durationOf(i), 0), 1)
+    if (t < 1) running = true
+    return isLast(i) ? easeOut(t) : t
   })
+  raf = running ? requestAnimationFrame(tick) : 0
 }
-function onScroll() {
-  if (queued) return
-  queued = true
-  requestAnimationFrame(update)
+
+function begin(i: number) {
+  if (starts[i] !== null) return
+  starts[i] = performance.now()
+  if (!raf) raf = requestAnimationFrame(tick)
+}
+
+function measure() {
+  if (rows.value[0]) width.value = rows.value[0].clientWidth
 }
 
 onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', onScroll)
-  update()
+  measure()
+  window.addEventListener('resize', measure)
+  if (reduced) {
+    progress.value = awards.map(() => 1)
+    return
+  }
+  observer = new IntersectionObserver((entries) => {
+    // in document order, so simultaneous entries queue top to bottom
+    entries
+      .filter((e) => e.isIntersecting)
+      .map((e) => rows.value.indexOf(e.target as HTMLElement))
+      .sort((a, b) => a - b)
+      .forEach((i) => {
+        begin(i)
+        observer?.unobserve(rows.value[i])
+      })
+  }, { rootMargin: '0px 0px -20% 0px' })
+  rows.value.forEach((el) => observer?.observe(el))
 })
+
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('resize', onScroll)
+  window.removeEventListener('resize', measure)
+  observer?.disconnect()
+  cancelAnimationFrame(raf)
 })
 </script>
 
@@ -98,33 +146,42 @@ onBeforeUnmount(() => {
         :key="award"
         ref="rows"
         class="award"
-        :class="{ 'award--rtl': i % 2 === 1 }"
+        :class="{ 'award--rtl': !ltrOf(i) }"
+        :style="{ height: `${ROW_H}px` }"
       >
-        <p
-          class="award__text"
-          :style="{
-            clipPath: lane(i).ltr
-              ? `inset(-10% ${(1 - lane(i).p) * 100}% -10% 0)`
-              : `inset(-10% 0 -10% ${(1 - lane(i).p) * 100}%)`,
-          }"
-        >
+        <div class="award__content" :style="{ clipPath: lane(i).clip }">
           <span class="award__index">{{ String(i + 1).padStart(2, '0') }}</span>
-          {{ award }}
-        </p>
+          <p class="award__text">{{ award }}</p>
+        </div>
 
-        <svg class="award__lane" :viewBox="`0 0 ${width} ${H}`" :height="H" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <clipPath :id="`ball-${i}`"><circle :r="BALL_R" /></clipPath>
-          </defs>
+        <svg class="award__lane" :viewBox="`0 0 ${width} ${ROW_H}`" aria-hidden="true">
           <path class="trail" :d="lane(i).d" />
-          <g v-if="lane(i).p > 0 && lane(i).p < 1" :transform="`translate(${lane(i).bx} ${lane(i).by}) rotate(${lane(i).angle})`">
-            <circle class="ball" :r="BALL_R" />
-            <!-- wound strands: solid yarn with dark gaps between, two wraps -->
-            <g :clip-path="`url(#ball-${i})`">
-              <path v-for="k in 6" :key="`a${k}`" class="strand" :d="`M-30,${-26 + k * 8} Q0,${-34 + k * 8} 30,${-26 + k * 8}`" />
-              <path v-for="k in 4" :key="`b${k}`" class="strand strand--cross" :d="`M${-22 + k * 9},-30 Q${-30 + k * 9},0 ${-22 + k * 9},30`" />
+          <g
+            v-if="lane(i).ball"
+            :transform="`translate(${lane(i).bx} ${lane(i).by}) rotate(${lane(i).angle}) scale(${R / 100})`"
+          >
+            <defs>
+              <clipPath :id="`ball-${i}`"><circle r="100" /></clipPath>
+              <!-- either side of the main sweep -->
+              <clipPath :id="`ballL-${i}`"><path d="M40,-112 C10,-20 -40,40 -150,132 L-220,220 L-220,-220 L40,-220 Z" /></clipPath>
+              <clipPath :id="`ballR-${i}`"><path d="M136,-112 C106,-20 56,40 -54,148 L-54,220 L220,220 L220,-112 Z" /></clipPath>
+            </defs>
+            <!-- the ball is solid yarn; the gaps are drawn in the dark colour:
+                 thin lines between the bands of two fans either side of a
+                 sweep of long curves (each curve over a wider dark copy) -->
+            <g :clip-path="`url(#ball-${i})`" class="yarn">
+              <circle r="100" class="yarn__base" />
+              <g :clip-path="`url(#ballL-${i})`">
+                <path v-for="k in 11" :key="`l${k}`" class="yarn__line" :d="`M-150,${-202 + k * 32} L80,${-72 + k * 32}`" />
+              </g>
+              <g :clip-path="`url(#ballR-${i})`">
+                <path v-for="k in 11" :key="`r${k}`" class="yarn__line" :d="`M150,${-195 + k * 31} L-60,${-81 + k * 31}`" />
+              </g>
+              <template v-for="k in 5" :key="`m${k}`">
+                <path class="yarn__gap" :d="`M${16 + k * 24},${-112} C${-14 + k * 24},${-20} ${-64 + k * 24},${40} ${-174 + k * 24},${128 + k * 4}`" />
+                <path :d="`M${16 + k * 24},${-112} C${-14 + k * 24},${-20} ${-64 + k * 24},${40} ${-174 + k * 24},${128 + k * 4}`" />
+              </template>
             </g>
-            <circle class="ball__rim" :r="BALL_R" />
           </g>
         </svg>
       </li>
@@ -168,71 +225,77 @@ onBeforeUnmount(() => {
 }
 
 .award {
-  padding: clamp(1rem, 3vh, 2rem) clamp(0.85rem, 2vw, 1.6rem) 0;
+  position: relative;
+  /* no overflow clip: the ball sits down into its trail and overhangs */
 }
 
-.award__text {
-  margin: 0 0 0.4rem;
-  max-width: 60ch;
-  font-size: clamp(0.85rem, 1.6vw, 1.35rem);
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+.award__content {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0 clamp(0.85rem, 2vw, 1.6rem) 10px;
+  box-sizing: border-box;
 }
 
-.award--rtl .award__text {
-  margin-left: auto;
+.award--rtl .award__content {
+  flex-direction: row-reverse;
   text-align: right;
 }
 
-.award__index {
-  display: inline-block;
-  margin-right: 0.8em;
-  font-size: 0.55em;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  vertical-align: middle;
+.award__text {
+  margin: 0;
+  max-width: 52ch;
+  font-size: clamp(0.85rem, 1.6vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
-.award--rtl .award__index {
-  margin-right: 0;
-  margin-left: 0.8em;
-  float: right;
-  margin-top: 0.55em;
+.award__index {
+  flex: none;
+  font-size: clamp(0.5rem, 0.72vw, 0.7rem);
+  letter-spacing: 0.1em;
 }
 
 .award__lane {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
   overflow: visible;
+  pointer-events: none;
 }
 
 .trail {
   fill: none;
   stroke: var(--color-red);
-  stroke-width: 4;
+  stroke-width: 7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.ball {
-  fill: var(--page-bg);
-}
-
-.strand {
+.yarn path {
   fill: none;
   stroke: var(--color-red);
-  stroke-width: 4.5;
+  stroke-width: 21;
   stroke-linecap: round;
 }
 
-.strand--cross {
-  stroke-width: 3.5;
+/* a wider dark copy under each band, so crossings and edges show a gap */
+.yarn path.yarn__gap {
+  stroke: var(--page-bg);
+  stroke-width: 29;
 }
 
-.ball__rim {
-  fill: none;
-  stroke: var(--color-red);
-  stroke-width: 2.5;
+.yarn__base {
+  fill: var(--color-red);
+}
+
+/* the dark gap between neighbouring bands in a fan */
+.yarn path.yarn__line {
+  stroke: var(--page-bg);
+  stroke-width: 8;
+  stroke-linecap: butt;
 }
 </style>
