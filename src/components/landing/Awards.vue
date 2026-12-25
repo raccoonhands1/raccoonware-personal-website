@@ -2,23 +2,42 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { resume } from '../../data/resume'
 
-// Awards, one row each (however many there are), each with its own yarn
-// ball. When a row first comes into view its ball plays a one-off entry: it
-// rolls across, covering the award, unspooling an uneven yarn trail that
-// becomes the row's dividing line, and leaves the award behind it. Rows
-// alternate: right to left first, then left to right, and so on. Each row
-// plays independently as it appears. The last row's ball eases out, stops
-// partway across and stays there.
+// Awards as winged plaques, two per line (a lone last one centred), however
+// many there are. Each line has its own yarn ball. When a line first comes
+// into view its ball plays a one-off entry: it rolls across, covering the
+// plaques, unspooling an uneven yarn trail that becomes the line's divider,
+// and leaves the plaques behind it. Lines alternate: right to left first,
+// then left to right. The last line's ball eases out slowly and comes to rest
+// just past that line's plaques, and stays there.
 
 const awards = resume.achievements
-const ROW_H = 176                // each award row; the ball spans it
+/** Two plaques per line. */
+const lines: { text: string; n: number }[][] = []
+awards.forEach((text, n) => {
+  if (n % 2 === 0) lines.push([])
+  lines[lines.length - 1].push({ text, n })
+})
+
+/** A short ribbon label taken from the award's own wording. */
+function label(text: string) {
+  const t = text.toLowerCase()
+  if (t.startsWith('1st')) return '1ST PLACE'
+  if (t.startsWith('2nd')) return '2ND PLACE'
+  if (t.includes('alumnus') || t.includes('alum')) return 'ALUMNI'
+  if (t.includes('recommendation')) return 'RECOMMENDED'
+  if (t.includes('highlight')) return 'FEATURED'
+  if (t.includes('winner')) return 'WINNER'
+  return 'AWARD'
+}
+
+const ROW_H = 250                // each line; the ball spans it
 
 const rows = ref<HTMLElement[]>([])
-const progress = ref<number[]>(awards.map(() => 0))
+const progress = ref<number[]>(lines.map(() => 0))
 const width = ref(1000)
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const R = ROW_H / 2 - 6          // ball radius: covers the row's text
+const R = ROW_H / 2 - 10         // ball radius: covers the line's plaques
 const TRAIL_Y = ROW_H - 7        // the trail runs along the bottom of the row
 
 /** Deterministic, smooth unevenness for row i at x (0..1). */
@@ -31,13 +50,16 @@ function wobble(i: number, u: number) {
   )
 }
 
-const LAST_STOP = 0.7        // the ball comes to rest this far across the last row
-const ltrOf = (i: number) => i % 2 === 1                     // first row: right to left
-const isLast = (i: number) => i === awards.length - 1
-/** How far the ball's centre travels across row i. */
+const ltrOf = (i: number) => i % 2 === 1                     // first line: right to left
+const isLast = (i: number) => i === lines.length - 1
+/** Where the last line's plaques end, measured from that line's start edge. */
+const lastContentEnd = ref(0)
+/** How far the ball's centre travels across line i. The last line's ball
+ *  stops just past its plaques (or at the far edge if there's no room). */
 function run(i: number) {
   const w = width.value
-  return isLast(i) ? R + LAST_STOP * w : w + 2 * R
+  if (!isLast(i)) return w + 2 * R
+  return R + Math.min(lastContentEnd.value + R + 12, w - R)
 }
 
 /** The trail laid so far, and the ball, for row i. The ball enters past one
@@ -73,7 +95,7 @@ function lane(i: number) {
 }
 
 const DURATION = 850        // ms for a full-width row
-const starts: (number | null)[] = awards.map(() => null)
+const starts: (number | null)[] = lines.map(() => null)
 const LAST_DURATION = 2400   // the last row is a slow glide to rest
 const durationOf = (i: number) => isLast(i) ? LAST_DURATION : DURATION * (run(i) / (width.value + 2 * R))
 let raf = 0
@@ -103,13 +125,24 @@ function begin(i: number) {
 
 function measure() {
   if (rows.value[0]) width.value = rows.value[0].clientWidth
+  const last = rows.value[lines.length - 1]
+  const content = last?.querySelector('.award__content')
+  if (last && content) {
+    const r = last.getBoundingClientRect()
+    const items = [...content.querySelectorAll('.plaque')].map((el) => el.getBoundingClientRect())
+    if (items.length) {
+      const left = Math.min(...items.map((b) => b.left)) - r.left
+      const right = Math.max(...items.map((b) => b.right)) - r.left
+      lastContentEnd.value = ltrOf(lines.length - 1) ? right : r.width - left
+    }
+  }
 }
 
 onMounted(() => {
   measure()
   window.addEventListener('resize', measure)
   if (reduced) {
-    progress.value = awards.map(() => 1)
+    progress.value = lines.map(() => 1)
     return
   }
   observer = new IntersectionObserver((entries) => {
@@ -142,16 +175,32 @@ onBeforeUnmount(() => {
 
     <ol class="awards__list">
       <li
-        v-for="(award, i) in awards"
-        :key="award"
+        v-for="(line, i) in lines"
+        :key="i"
         ref="rows"
         class="award"
-        :class="{ 'award--rtl': !ltrOf(i) }"
         :style="{ height: `${ROW_H}px` }"
       >
         <div class="award__content" :style="{ clipPath: lane(i).clip }">
-          <span class="award__index">{{ String(i + 1).padStart(2, '0') }}</span>
-          <p class="award__text">{{ award }}</p>
+          <div v-for="item in line" :key="item.n" class="plaque">
+            <svg class="plaque__wing" viewBox="0 0 120 130" aria-hidden="true">
+              <path d="M120,58 C82,38 42,10 6,4 C26,30 60,52 120,78 Z" />
+              <path d="M120,72 C84,62 46,44 12,44 C36,66 70,82 120,94 Z" />
+              <path d="M120,88 C88,86 56,78 24,82 C48,98 80,106 120,108 Z" />
+              <path d="M120,102 C94,106 70,106 44,116 C68,124 96,124 120,120 Z" />
+            </svg>
+            <div class="plaque__body">
+              <span class="plaque__num">{{ String(item.n + 1).padStart(2, '0') }}</span>
+              <p class="plaque__text">{{ item.text }}</p>
+              <span class="plaque__ribbon">{{ label(item.text) }}</span>
+            </div>
+            <svg class="plaque__wing plaque__wing--r" viewBox="0 0 120 130" aria-hidden="true">
+              <path d="M120,58 C82,38 42,10 6,4 C26,30 60,52 120,78 Z" />
+              <path d="M120,72 C84,62 46,44 12,44 C36,66 70,82 120,94 Z" />
+              <path d="M120,88 C88,86 56,78 24,82 C48,98 80,106 120,108 Z" />
+              <path d="M120,102 C94,106 70,106 44,116 C68,124 96,124 120,120 Z" />
+            </svg>
+          </div>
         </div>
 
         <svg class="award__lane" :viewBox="`0 0 ${width} ${ROW_H}`" aria-hidden="true">
@@ -233,29 +282,97 @@ onBeforeUnmount(() => {
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 1.2rem;
-  padding: 0 clamp(0.85rem, 2vw, 1.6rem) 10px;
+  justify-content: center;
+  gap: clamp(1rem, 4vw, 4rem);
+  padding: 0 clamp(0.85rem, 2vw, 1.6rem) 14px;
   box-sizing: border-box;
 }
 
-.award--rtl .award__content {
-  flex-direction: row-reverse;
-  text-align: right;
+/* ---------- winged plaque: monochrome, uniform ---------- */
+
+.plaque {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
 }
 
-.award__text {
-  margin: 0;
-  max-width: 52ch;
-  font-size: clamp(0.85rem, 1.6vw, 1.35rem);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-}
-
-.award__index {
+.plaque__wing {
   flex: none;
-  font-size: clamp(0.5rem, 0.72vw, 0.7rem);
-  letter-spacing: 0.1em;
+  width: clamp(48px, 6vw, 92px);
+  height: auto;
+  margin-right: -10px;            /* tuck the wing roots under the plaque */
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.plaque__wing--r {
+  transform: scaleX(-1);
+  margin-right: 0;
+  margin-left: -10px;
+}
+
+.plaque__wing path {
+  fill: var(--color-red);
+  stroke: var(--page-bg);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.plaque__body {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: clamp(190px, 24vw, 330px);
+  height: 160px;
+  display: grid;
+  place-items: center;
+  padding: 1.6rem 1.1rem 1.9rem;
+  background: var(--page-bg);
+  border: 3px solid var(--color-red);
+  outline: 1px solid var(--color-red);
+  outline-offset: -9px;
+  text-align: center;
+}
+
+.plaque__num {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-red);
+  color: var(--page-bg);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.plaque__text {
+  margin: 0;
+  font-size: clamp(0.62rem, 0.95vw, 0.86rem);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--color-red);
+}
+
+.plaque__ribbon {
+  position: absolute;
+  bottom: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.3rem 0.9rem;
+  background: var(--color-red);
+  color: var(--page-bg);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
 }
 
 .award__lane {

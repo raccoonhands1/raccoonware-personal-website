@@ -136,14 +136,16 @@ annotated. They are **not** decoration draped over the content.
   permanently dark (`.dark-zone`), and the page cuts hard from the primary
   colour to black where the hero ends.
 - Awards come first in the dark page (`Awards.vue`), then Selected Work.
-  One row per award, however many there are, each with its own yarn ball as
-  tall as the row. When a row first comes into view its ball plays a one-off
-  entry: it rolls across at a constant speed (right to left first, then
-  alternating), covering the award and leaving it behind, and unspools an
-  uneven yarn trail that becomes the row's divider. The last row's ball is a
-  slow ease-out that stops about 70% across and stays there for good. The
-  ball is solid `--color-red` (#FF2340) yarn with dark gaps between curved
-  bands, no outline.
+  Each award is a winged plaque — monochrome and uniform: a plain bordered
+  plaque (inset outline, number medallion on top, a short ribbon label from
+  the award's own wording) between two four-feather wings — two per line,
+  centred, a lone last one centred. Each line has its own yarn ball, as tall
+  as the line: when the line first comes into view it rolls across once at a
+  constant speed (right to left first, then alternating), covering the
+  plaques and leaving them behind, and unspools an uneven yarn trail that is
+  the line's divider. The last line's ball is a slow ease-out that comes to
+  rest just past that line's plaques and stays. The ball is solid
+  `--color-red` (#FF2340) yarn with dark gaps between curved bands.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
