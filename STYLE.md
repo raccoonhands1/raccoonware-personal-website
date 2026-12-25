@@ -132,14 +132,9 @@ annotated. They are **not** decoration draped over the content.
   distorting.
 - The footer's tail (`footer` › `sway`) swings slowly on a loop, the motion
   travelling down the bone chain to the tip.
-- The transition into the dark page (`Landing.vue`) is a yarn ball, 1:1
-  with scroll. As you scroll out of the hero the ball rolls in from the
-  bottom left and climbs to the top right on a wavy path, turning as it
-  goes and laying its string behind it. Everything below the laid string is
-  the dark page (`.dark-zone`, plus a fixed black backdrop behind the hero);
-  the hero shows above the string and ahead of the ball, so each side's text
-  only ever shows on its own colour. Once the ball has left, the string
-  lifts off the top.
+- No transition into the dark page: everything below the hero is
+  permanently dark (`.dark-zone`), and the page cuts hard from the primary
+  colour to black where the hero ends.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
