@@ -117,7 +117,7 @@ const ticker = [
       </ol>
 
       <div class="col__say">
-        <p>Software engineer.</p>
+        <p>Build something better.</p>
         <p>Currently building <span class="arrow">→</span> <b>{{ currentProject }}</b></p>
       </div>
     </div>
