@@ -4,12 +4,15 @@ import RiveCanvas from '../rive/RiveCanvas.vue'
 import SiteBar from '../layout/SiteBar.vue'
 import Ticker from './Ticker.vue'
 
-// Intro runs as a chain: the cat resolves, then the ruler spins its ticks
-// down to rest, then the panel slides in and its contents flicker up — the
-// last two overlapping. Each stage starts the next, so a slow .riv delays the
+// Intro runs as a chain: the cat's own entrance plays inside the .riv (it
+// pops in while its bolts strike out from their tips), then the ruler spins
+// its ticks down to rest, then the panel slides in and its contents flicker
+// up — the last two overlapping. Each stage starts the next, so a slow .riv delays the
 // sequence rather than desyncing it; if the file never loads at all, the
 // fallback runs it anyway.
-const CAT_FADE = 700
+// How long after the .riv loads before the ruler starts — the cat is
+// mid-entrance by then, so the page builds around it rather than after it.
+const CAT_FADE = 450
 // The ruler keeps settling for RULER_SETTLE, but the panel comes in partway
 // through rather than queueing behind it — the two stages overlap.
 const RULER_LEAD = 520
@@ -129,22 +132,8 @@ const ticker = [
 
 /* ---------- intro: cat, then ruler, then the rest ---------- */
 
-/* 1. The cat resolves first: it travels in from the right edge of the page
-   as it fades up. The travel is long enough to read as an entrance (a
-   few-percent nudge just looks like a fade), and .art clips it so it emerges
-   from the edge rather than drawing over the frame. */
-.art :deep(canvas) {
-  opacity: 0;
-  transform: translate3d(40%, 0, 0);
-  transition:
-    opacity 900ms ease-out,
-    transform 1200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.hero--shown .art :deep(canvas) {
-  opacity: 1;
-  transform: none;
-}
+/* 1. The cat's entrance is animated in the .riv itself (Timeline 1), so the
+   canvas is never faded or moved by CSS — that would hide the first frames. */
 
 /* 2. Then the ruler appears and spins its ticks down to rest. */
 .ruler {
@@ -229,8 +218,7 @@ const ticker = [
   .ruler,
   .ruler__label,
   .col > *,
-  .art__caption,
-  .art :deep(canvas) {
+  .art__caption {
     opacity: 1;
     transform: none;
     animation: none;

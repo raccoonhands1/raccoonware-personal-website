@@ -94,9 +94,12 @@ annotated. They are **not** decoration draped over the content.
 
 - Slow, mechanical, looping. Tickers scroll linearly and forever; nothing
   eases, bounces or fades in on scroll.
-- The one exception is the hero's intro, which plays once on load: the cat
-  slides in from the right edge as it fades up, then the ruler settles, then
-  the column slides in and its bands flicker on.
+- The one exception is the hero's intro, which plays once on load. The cat's
+  entrance lives in the .riv (`Artboard` › `Timeline 1`): the cat pops in and
+  each bolt strikes out from its tip, its vertices fanning out on a stagger
+  (the same technique as `transition_bolt`). CSS never fades or moves the
+  canvas. Then the ruler settles, then the column slides in and its bands
+  flicker on.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
