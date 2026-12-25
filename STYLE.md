@@ -109,7 +109,7 @@ annotated. They are **not** decoration draped over the content.
   flashes tall, then wide, then settles, drifts with one shimmer, then
   swells and collapses as it spins out — spread round the whole piece, on
   staggered timings that start once the cat has landed.
-  The same layer twitches the ears now and then (re-pivoted to their bases)
+  The same layer twitches the back ear now and then (re-pivoted to its base)
   and makes a bolt crackle every few seconds — a ragged flicker with a few
   px of jitter. Star paths are
   recentred so they pivot on their own centre. CSS never fades or moves the
