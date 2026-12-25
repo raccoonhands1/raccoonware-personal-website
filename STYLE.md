@@ -119,12 +119,13 @@ annotated. They are **not** decoration draped over the content.
   are anchored; the big white bolt is pinned at both ends. It has to
   be on Layer 1 because the intro owns those vertices.
 - The twinkle layer also breathes the cat (head ~2px, body ~1px, 4 breaths
-  per loop) and pulses the cyan/yellow rim lights (70–100%, with an
-  occasional quick flicker as if a bolt lit them).
+  per loop).
 - Scroll depth: `depth` is a linear animation outside the state machine.
-  The hero scrubs it 0–1s with its scroll progress (`RiveCanvas.scrub`):
-  the lower bolts rise fastest, the upper bolts less, the stars drift the
-  other way, and the cat holds still in the middle.
+  The hero scrubs it 0–1s with its scroll progress (`RiveCanvas.scrub`).
+  The cat holds still together with the big white bolt (incl. its upper
+  segment 'Shape 4'), the red cheek marks and the eyebrow. Bolts drawn in
+  front of the cat rise and swing out left, clear of the face; the bolts
+  behind it sink; the stars sink the most.
 - The cat's face follows the cursor anywhere on the page: the .riv's hit
   area is oversized, and `RiveCanvas` relays pointer moves from the whole
   window, easing far-off positions (tanh) so the face turns without
