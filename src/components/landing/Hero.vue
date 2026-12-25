@@ -75,6 +75,16 @@ const statement = [
   { index: '', text: 'BUILD SOMETHING BETTER.' },
 ]
 
+// Status readout: proof, straight from the resume, filling the column
+// between the statement and the tagline.
+const readout = [
+  { label: 'LATEST WIN', value: '1st — Korea Investments & ESI hackathon' },
+  { label: 'PODIUM', value: '2nd — Berkeley hackathon (NeuralNurse)' },
+  { label: 'ALUM', value: 'Berkeley SkyDeck · Pad 13, batch 20' },
+  { label: 'STUDYING', value: 'UC Santa Cruz' },
+  { label: 'STACK', value: 'C++ · TypeScript · Python · OpenCV' },
+]
+
 const ticker = [
   'SOFTWARE ENGINEER',
   '0110111110',
@@ -113,6 +123,13 @@ const ticker = [
           <span class="statement__text">{{ line.text }}</span>
         </li>
       </ol>
+
+      <dl class="readout">
+        <div v-for="row in readout" :key="row.label" class="readout__row">
+          <dt>{{ row.label }}</dt>
+          <dd>{{ row.value }}</dd>
+        </div>
+      </dl>
 
       <div class="col__say">
         <p>Software engineer.</p>
@@ -351,11 +368,54 @@ const ticker = [
   white-space: nowrap;
 }
 
+/* ---------- status readout ---------- */
+
+/* Takes the slack in the column: its rows share the height. */
+.readout {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--page-ink);
+}
+
+.readout__row {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.32fr) 1fr;
+  align-items: center;
+  min-height: 0;
+  border-bottom: 1px solid var(--page-ink);
+}
+
+.readout__row:last-child {
+  border-bottom: 0;
+}
+
+.readout dt {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(0.85rem, 2vw, 1.6rem);
+  border-right: 1px solid var(--page-ink);
+  font-size: clamp(0.5rem, min(0.7vw, 1.2vh), 0.68rem);
+  letter-spacing: 0.22em;
+}
+
+.readout dd {
+  margin: 0;
+  padding: 0.3rem clamp(0.85rem, 2vw, 1.6rem);
+  font-size: clamp(0.7rem, min(1.25vw, 2.2vh), 1.15rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
 /* ---------- tagline ---------- */
 
 .col__say {
-  /* The one block that grows, so the rails stay pinned to the bottom. */
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
