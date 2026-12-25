@@ -108,6 +108,7 @@ function teardown() {
   observer = null
   rive.value?.cleanup()
   rive.value = null
+  scrubbed.clear()
 }
 
 function mount() {
@@ -270,7 +271,24 @@ function setColor(name: string, hex: string): boolean {
   return true
 }
 
-defineExpose({ rive, input, fire, setNumber, setColor })
+/**
+ * Hold a linear animation (outside the state machine) at a given time, in
+ * seconds — e.g. to drive it from scroll. It's instanced paused on first use;
+ * the runtime applies a scrub once, and the value sticks as long as nothing
+ * else keys the same properties.
+ */
+const scrubbed = new Set<string>()
+function scrub(name: string, seconds: number) {
+  const r = rive.value
+  if (!r) return
+  if (!scrubbed.has(name)) {
+    r.pause(name)
+    scrubbed.add(name)
+  }
+  r.scrub(name, seconds)
+}
+
+defineExpose({ rive, input, fire, setNumber, setColor, scrub })
 </script>
 
 <template>

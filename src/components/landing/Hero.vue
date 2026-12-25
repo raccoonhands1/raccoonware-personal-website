@@ -40,9 +40,32 @@ function onArtboard() {
 
 onMounted(() => {
   timers.push(window.setTimeout(onArtboard, 2500))
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.addEventListener('scroll', onScroll, { passive: true })
+  }
 })
 
-onBeforeUnmount(() => timers.forEach(window.clearTimeout))
+onBeforeUnmount(() => {
+  timers.forEach(window.clearTimeout)
+  window.removeEventListener('scroll', onScroll)
+})
+
+// Scroll depth: as the hero scrolls away, the .riv's `depth` animation is
+// scrubbed with it (0s at the top, 1s once the hero has left), so the
+// foreground bolts rise faster than the cat and the stars drift back.
+const hero = ref<HTMLElement | null>(null)
+const art = ref<InstanceType<typeof RiveCanvas> | null>(null)
+let depthQueued = false
+function onScroll() {
+  if (depthQueued) return
+  depthQueued = true
+  requestAnimationFrame(() => {
+    depthQueued = false
+    const h = hero.value?.offsetHeight || window.innerHeight
+    const p = Math.min(Math.max(window.scrollY / h, 0), 1)
+    art.value?.scrub('depth', p)
+  })
+}
 
 /** Whatever you're building right now — swap this one line to update the bar. */
 const currentProject = 'Ascent : Fitness Battles'
@@ -65,6 +88,7 @@ const ticker = [
 
 <template>
   <section
+    ref="hero"
     class="hero"
     :class="{ 'hero--shown': shown, 'hero--ruled': ruling, 'hero--ready': ready }"
     :style="{ '--ruler-settle': `${RULER_SETTLE}ms` }"
@@ -101,11 +125,12 @@ const ticker = [
     <!-- The cat owns the whole right-hand side, top to bottom. -->
     <div class="art">
       <RiveCanvas
+        ref="art"
         src="/cat-follow-mouse.riv"
         fit="Contain"
         alignment="Center"
         forward-pointer
-        @load="onArtboard"
+        @load="onArtboard(); onScroll()"
         @error="onArtboard"
       />
       <span class="art__caption">FIG. 01 — LIGHTNING CAT</span>
