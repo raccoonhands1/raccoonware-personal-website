@@ -285,7 +285,14 @@ function scrub(name: string, seconds: number) {
   const r = rive.value
   if (!r) return
   if (!scrubbed.has(name)) {
+    // pause() instances the animation (paused) but also tears down the
+    // canvas's pointer listeners and never re-registers them — which is what
+    // stopped the cat's eyes following the cursor. play() on the state
+    // machines that were already running re-registers them without
+    // restarting anything.
+    const running = r.playingStateMachineNames
     r.pause(name)
+    if (running.length) r.play(running)
     scrubbed.add(name)
   }
   r.scrub(name, seconds)

@@ -14,7 +14,7 @@ Five tokens, defined on `:root` in `src/style.css`. Always use the token.
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--color-red` | `#C60000` | The field. Full-bleed background of a hero or feature band. |
+| `--color-red` | `#FF2442` | The field. Full-bleed background of a hero or feature band. |
 | `--color-black` | `#080808` | Every rule, border, tick, glyph and body mark. Also outlines. |
 | `--color-white` | `#C6C6C6` | Inverted panels and light marks on the red. |
 | `--color-pure-black` | `#000000` | Solid display type, and the cursor outline. |

@@ -2,7 +2,7 @@
     /* Brand palette — reused across the whole app. */
     --color-white: #C6C6C6;
     --color-black: #080808;
-    --color-red: #C60000;
+    --color-red: #FF2442;
 
     /* Pure values, used for solid display type and the cursor — deliberately
        not the softened brand tones above. */
