@@ -1,25 +1,18 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { resume } from '../../data/resume'
 
-// Awards as winged plaques, two per line (a lone last one centred), however
-// many there are. Each line has its own yarn ball. When a line first comes
-// into view its ball plays a one-off entry: it rolls across, covering the
-// plaques, unspooling an uneven yarn trail that becomes the line's divider,
-// and leaves the plaques behind it. Lines alternate: right to left first,
-// then left to right. The last line's ball eases out slowly and comes to rest
-// just past that line's plaques, and stays there.
+// Awards and honors on a yarn web. One long strand winds wildly through the
+// section, curving every which way and crossing back over itself, and the
+// winged plaques sit in the openings, on top of it. The bigger wins get
+// bigger plaques. When the section first comes into view, a yarn ball rolls
+// the whole route once, laying the web behind it; each plaque pops in as the
+// ball passes it, and the ball eases out and rests at the end of the strand.
 
 const awards = resume.achievements
-/** Two plaques per line. */
-const lines: { text: string; n: number }[][] = []
-awards.forEach((text, n) => {
-  if (n % 2 === 0) lines.push([])
-  lines[lines.length - 1].push({ text, n })
-})
 
-/** Plaque titles: the resume's award sentences, cut right down (the ribbon
- *  carries the placing). Anything not listed shows its full text. */
+/** Plaque titles: the resume's award sentences, cut down (the ribbon carries
+ *  the placing). Anything not listed shows its full text. */
 const SHORT: Record<string, string> = {
   'Berkeley Skydeck Pad 13 batch 20 alumnus': 'Berkeley SkyDeck Pad 13 Alumnus',
   '1st place award winner at Korea Investments & ESI hackathon (Pocket_dev) in SF': 'Korea Investments & ESI Hackathon in SF',
@@ -44,133 +37,132 @@ function label(text: string) {
   return 'AWARD'
 }
 
-const ROW_H = 200                // each line; the ball spans it
+type Size = 'l' | 'm' | 's'
+/** How much attention each award gets. */
+function sizeOf(text: string): Size {
+  const l = label(text)
+  if (l === '1ST PLACE' || l === '2ND PLACE' || l === 'ALUMNI') return 'l'
+  if (l === 'WINNER') return 'm'
+  return 's'
+}
 
-const rows = ref<HTMLElement[]>([])
-const progress = ref<number[]>(lines.map(() => 0))
-const width = ref(1000)
+/** Openings in the web (centre x, y as fractions of the section), by size. */
+const SLOTS: Record<Size, [number, number][]> = {
+  l: [[0.3, 0.2], [0.74, 0.3], [0.47, 0.57]],
+  m: [[0.14, 0.6], [0.84, 0.65], [0.65, 0.87], [0.12, 0.25]],
+  s: [[0.25, 0.89], [0.89, 0.92], [0.9, 0.05], [0.53, 0.07]],
+}
+
+const placed = computed(() => {
+  const used: Record<Size, number> = { l: 0, m: 0, s: 0 }
+  let overflow = 0
+  return awards.map((text, n) => {
+    const size = sizeOf(text)
+    const slot = SLOTS[size][used[size]++]
+    // more awards than openings: they line up below the web
+    const [x, y] = slot ?? [0.2 + 0.3 * (overflow % 3), 1.12 + 0.2 * Math.floor(overflow++ / 3)]
+    return { text, n, size, x, y }
+  })
+})
+const extraRows = computed(() => Math.max(0, ...placed.value.map((p) => Math.ceil((p.y - 1) / 0.2))))
+
+/** The strand's route through the section (fractions), crossing itself. */
+const ROUTE: [number, number][] = [
+  [-0.04, 0.1], [0.1, 0.04], [0.2, 0.4], [0.04, 0.48], [0.31, 0.43], [0.52, 0.09],
+  [0.6, 0.42], [0.96, 0.14], [0.92, 0.48], [0.56, 0.64], [0.35, 0.3], [0.62, 0.22],
+  [0.98, 0.4], [0.72, 0.52], [0.2, 0.74], [0.04, 0.88], [0.44, 0.97], [0.6, 0.72],
+  [0.98, 0.78], [0.76, 0.98], [0.42, 0.78], [0.08, 0.7], [0.36, 0.62], [0.5, 0.78],
+]
+
+const root = ref<HTMLElement | null>(null)
+const strand = ref<SVGPathElement | null>(null)
+const size = ref({ w: 1000, h: 700 })
+const BALL_R = 40
+
+/** Catmull-Rom through the route, with a little unevenness, as cubic Béziers. */
+const d = computed(() => {
+  const { w, h } = size.value
+  const pts = ROUTE.map(([x, y], i) => [
+    x * w + 6 * Math.sin(i * 2.3),
+    y * h + 6 * Math.cos(i * 1.7),
+  ])
+  let out = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)]
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+    out += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`
+  }
+  return out
+})
+
+// ---- the entry: the ball rolls the route once, laying the strand ----
+const total = ref(1)
+const laid = ref(0)                 // strand length laid so far
+const ball = ref({ x: -100, y: -100, angle: 0, show: false })
+const revealAt = ref<number[]>([])  // strand length at which each plaque appears
+const DURATION = 6500
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-const R = ROW_H / 2 - 10         // ball radius: covers the line's plaques
-const TRAIL_Y = ROW_H - 7        // the trail runs along the bottom of the row
-
-/** Deterministic, smooth unevenness for row i at x (0..1). */
-function wobble(i: number, u: number) {
-  const a = 1 + i * 1.7
-  return (
-    2.6 * Math.sin(2 * Math.PI * (1.3 * u + 0.17 * a)) +
-    1.6 * Math.sin(2 * Math.PI * (3.1 * u + 0.41 * a)) +
-    0.9 * Math.sin(2 * Math.PI * (7.7 * u + 0.73 * a))
-  )
-}
-
-const ltrOf = (i: number) => i % 2 === 1                     // first line: right to left
-const isLast = (i: number) => i === lines.length - 1
-/** Where the last line's plaques end, measured from that line's start edge. */
-const lastContentEnd = ref(0)
-/** How far the ball's centre travels across line i. The last line's ball
- *  stops just past its plaques (or at the far edge if there's no room). */
-function run(i: number) {
-  const w = width.value
-  if (!isLast(i)) return w + 2 * R
-  return R + Math.min(lastContentEnd.value + R + 12, w - R)
-}
-
-/** The trail laid so far, and the ball, for row i. The ball enters past one
- *  edge and rolls off the other (on the last row it stops partway); the trail
- *  runs from the start edge to the ball. */
-function lane(i: number) {
-  const p = progress.value[i] ?? 0
-  const w = width.value
-  const ltr = ltrOf(i)
-  const cx = -R + p * run(i)                     // ball centre from the start edge
-  const bx = ltr ? cx : w - cx
-  const N = 90
-  const pts: string[] = []
-  const from = ltr ? 0 : w
-  const to = Math.min(Math.max(bx, 0), w)
-  for (let k = 0; k <= N; k++) {
-    const x = from + ((to - from) * k) / N
-    pts.push(`${x.toFixed(1)},${(TRAIL_Y + wobble(i, x / w)).toFixed(1)}`)
-  }
-  // each ball turns by the distance it has rolled, in its direction of travel
-  const rolled = (ltr ? 1 : -1) * p * run(i)
-  const resting = isLast(i) && p >= 1
-  return {
-    d: p > 0 ? 'M' + pts.join(' L') : '',
-    bx,
-    by: TRAIL_Y - R + 6,
-    angle: (rolled / R) * (180 / Math.PI),
-    // the award shows only behind the ball
-    clip: resting ? 'none' : ltr ? `inset(0 ${Math.max(0, w - bx)}px 0 0)` : `inset(0 0 0 ${Math.max(0, bx)}px)`,
-    p,
-    ball: p > 0 && (p < 1 || isLast(i)),
-  }
-}
-
-const DURATION = 850        // ms for a full-width row
-const starts: (number | null)[] = lines.map(() => null)
-const LAST_DURATION = 2400   // the last row is a slow glide to rest
-const durationOf = (i: number) => isLast(i) ? LAST_DURATION : DURATION * (run(i) / (width.value + 2 * R))
 let raf = 0
+let t0 = 0
+let played = false
 let observer: IntersectionObserver | null = null
 
-// constant speed row to row, so the ball keeps its momentum; only the last
-// row eases out as it comes to rest
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
-
-function tick(now: number) {
-  let running = false
-  progress.value = progress.value.map((_, i) => {
-    const t0 = starts[i]
-    if (t0 === null) return 0
-    const t = Math.min(Math.max((now - t0) / durationOf(i), 0), 1)
-    if (t < 1) running = true
-    return isLast(i) ? easeOut(t) : t
-  })
-  raf = running ? requestAnimationFrame(tick) : 0
-}
-
-function begin(i: number) {
-  if (starts[i] !== null) return
-  starts[i] = performance.now()
-  if (!raf) raf = requestAnimationFrame(tick)
-}
+// steady pace, easing out only at the very end as the ball comes to rest
+const pace = (t: number) =>
+  t < 0.85 ? (t / 0.85) * 0.93 : 0.93 + 0.07 * (1 - Math.pow(1 - (t - 0.85) / 0.15, 3))
 
 function measure() {
-  if (rows.value[0]) width.value = rows.value[0].clientWidth
-  const last = rows.value[lines.length - 1]
-  const content = last?.querySelector('.award__content')
-  if (last && content) {
-    const r = last.getBoundingClientRect()
-    const items = [...content.querySelectorAll('.plaque')].map((el) => el.getBoundingClientRect())
-    if (items.length) {
-      const left = Math.min(...items.map((b) => b.left)) - r.left
-      const right = Math.max(...items.map((b) => b.right)) - r.left
-      lastContentEnd.value = ltrOf(lines.length - 1) ? right : r.width - left
-    }
-  }
+  if (!root.value) return
+  const w = root.value.clientWidth
+  size.value = { w, h: Math.round(w / 1.45) }
+  nextTick(() => {
+    const path = strand.value
+    if (!path) return
+    total.value = path.getTotalLength()
+    // each plaque appears when the strand passes closest to it
+    const N = 400
+    const samples = Array.from({ length: N + 1 }, (_, k) => {
+      const p = path.getPointAtLength((total.value * k) / N)
+      return [p.x, p.y, (total.value * k) / N]
+    })
+    revealAt.value = placed.value.map((pl) => {
+      if (pl.y > 1) return total.value
+      const px = pl.x * size.value.w, py = pl.y * size.value.h
+      let best = samples[0]
+      for (const s of samples) if (Math.hypot(s[0] - px, s[1] - py) < Math.hypot(best[0] - px, best[1] - py)) best = s
+      return best[2]
+    })
+    if (reduced || (played && !raf)) place(total.value)
+  })
+}
+
+function place(len: number) {
+  const path = strand.value
+  if (!path) return
+  const p = path.getPointAtLength(len)
+  ball.value = { x: p.x, y: p.y, angle: (len / BALL_R) * (180 / Math.PI), show: true }
+  laid.value = len
+}
+
+function tick(now: number) {
+  const t = Math.min((now - t0) / DURATION, 1)
+  place(total.value * pace(t))
+  raf = t < 1 ? requestAnimationFrame(tick) : 0
 }
 
 onMounted(() => {
   measure()
   window.addEventListener('resize', measure)
-  if (reduced) {
-    progress.value = lines.map(() => 1)
-    return
-  }
-  observer = new IntersectionObserver((entries) => {
-    // in document order, so simultaneous entries queue top to bottom
-    entries
-      .filter((e) => e.isIntersecting)
-      .map((e) => rows.value.indexOf(e.target as HTMLElement))
-      .sort((a, b) => a - b)
-      .forEach((i) => {
-        begin(i)
-        observer?.unobserve(rows.value[i])
-      })
-  }, { rootMargin: '0px 0px -20% 0px' })
-  rows.value.forEach((el) => observer?.observe(el))
+  if (reduced) return
+  observer = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting || played) return
+    played = true
+    t0 = performance.now()
+    raf = requestAnimationFrame(tick)
+    observer?.disconnect()
+  }, { threshold: 0.25 })
+  if (root.value) observer.observe(root.value)
 })
 
 onBeforeUnmount(() => {
@@ -183,71 +175,75 @@ onBeforeUnmount(() => {
 <template>
   <section class="awards">
     <header class="awards__head">
-      <h2>AWARDS</h2>
+      <h2>AWARDS AND HONORS</h2>
     </header>
 
-    <ol class="awards__list">
-      <li
-        v-for="(line, i) in lines"
-        :key="i"
-        ref="rows"
-        class="award"
-        :style="{ height: `${ROW_H}px` }"
-      >
-        <div class="award__content" :style="{ clipPath: lane(i).clip }">
-          <div v-for="item in line" :key="item.n" class="plaque">
-            <svg class="plaque__wing" viewBox="0 0 120 130" aria-hidden="true">
-              <path d="M120,58 C82,38 42,10 6,4 C26,30 60,52 120,78 Z" />
-              <path d="M120,72 C84,62 46,44 12,44 C36,66 70,82 120,94 Z" />
-              <path d="M120,88 C88,86 56,78 24,82 C48,98 80,106 120,108 Z" />
-              <path d="M120,102 C94,106 70,106 44,116 C68,124 96,124 120,120 Z" />
-            </svg>
-            <div class="plaque__body">
-              <span class="plaque__num">{{ String(item.n + 1).padStart(2, '0') }}</span>
-              <p class="plaque__text">{{ short(item.text) }}</p>
-              <span class="plaque__ribbon">{{ label(item.text) }}</span>
-            </div>
-            <svg class="plaque__wing plaque__wing--r" viewBox="0 0 120 130" aria-hidden="true">
-              <path d="M120,58 C82,38 42,10 6,4 C26,30 60,52 120,78 Z" />
-              <path d="M120,72 C84,62 46,44 12,44 C36,66 70,82 120,94 Z" />
-              <path d="M120,88 C88,86 56,78 24,82 C48,98 80,106 120,108 Z" />
-              <path d="M120,102 C94,106 70,106 44,116 C68,124 96,124 120,120 Z" />
-            </svg>
-          </div>
-        </div>
+    <div
+      ref="root"
+      class="web"
+      :style="{ height: `${size.h * (1 + 0.2 * extraRows)}px` }"
+    >
+      <!-- the strand, under the plaques -->
+      <svg class="web__strand" :viewBox="`0 0 ${size.w} ${size.h}`" aria-hidden="true">
+        <path
+          ref="strand"
+          class="trail"
+          :d="d"
+          :style="{ strokeDasharray: `${total}`, strokeDashoffset: `${total - laid}` }"
+        />
+      </svg>
 
-        <svg class="award__lane" :viewBox="`0 0 ${width} ${ROW_H}`" aria-hidden="true">
-          <path class="trail" :d="lane(i).d" />
-          <g
-            v-if="lane(i).ball"
-            :transform="`translate(${lane(i).bx} ${lane(i).by}) rotate(${lane(i).angle}) scale(${R / 100})`"
-          >
-            <defs>
-              <clipPath :id="`ball-${i}`"><circle r="100" /></clipPath>
-              <!-- either side of the main sweep -->
-              <clipPath :id="`ballL-${i}`"><path d="M40,-112 C10,-20 -40,40 -150,132 L-220,220 L-220,-220 L40,-220 Z" /></clipPath>
-              <clipPath :id="`ballR-${i}`"><path d="M136,-112 C106,-20 56,40 -54,148 L-54,220 L220,220 L220,-112 Z" /></clipPath>
-            </defs>
-            <!-- the ball is solid yarn; the gaps are drawn in the dark colour:
-                 thin lines between the bands of two fans either side of a
-                 sweep of long curves (each curve over a wider dark copy) -->
-            <g :clip-path="`url(#ball-${i})`" class="yarn">
-              <circle r="100" class="yarn__base" />
-              <g :clip-path="`url(#ballL-${i})`">
-                <path v-for="k in 11" :key="`l${k}`" class="yarn__line" :d="`M-150,${-202 + k * 32} L80,${-72 + k * 32}`" />
-              </g>
-              <g :clip-path="`url(#ballR-${i})`">
-                <path v-for="k in 11" :key="`r${k}`" class="yarn__line" :d="`M150,${-195 + k * 31} L-60,${-81 + k * 31}`" />
-              </g>
-              <template v-for="k in 5" :key="`m${k}`">
-                <path class="yarn__gap" :d="`M${16 + k * 24},${-112} C${-14 + k * 24},${-20} ${-64 + k * 24},${40} ${-174 + k * 24},${128 + k * 4}`" />
-                <path :d="`M${16 + k * 24},${-112} C${-14 + k * 24},${-20} ${-64 + k * 24},${40} ${-174 + k * 24},${128 + k * 4}`" />
-              </template>
-            </g>
-          </g>
+      <div
+        v-for="pl in placed"
+        :key="pl.n"
+        class="plaque"
+        :class="[`plaque--${pl.size}`, { 'plaque--on': laid >= (revealAt[pl.n] ?? Infinity) - 1 }]"
+        :style="{ left: `${pl.x * 100}%`, top: `${pl.y * size.h}px` }"
+      >
+        <svg class="plaque__wing" viewBox="0 0 120 130" aria-hidden="true">
+          <path d="M120,58 C82,38 42,10 6,4 C26,30 60,52 120,78 Z" />
+          <path d="M120,72 C84,62 46,44 12,44 C36,66 70,82 120,94 Z" />
+          <path d="M120,88 C88,86 56,78 24,82 C48,98 80,106 120,108 Z" />
+          <path d="M120,102 C94,106 70,106 44,116 C68,124 96,124 120,120 Z" />
         </svg>
-      </li>
-    </ol>
+        <div class="plaque__body">
+          <span class="plaque__num">{{ String(pl.n + 1).padStart(2, '0') }}</span>
+          <p class="plaque__text">{{ short(pl.text) }}</p>
+          <span class="plaque__ribbon">{{ label(pl.text) }}</span>
+        </div>
+        <svg class="plaque__wing plaque__wing--r" viewBox="0 0 120 130" aria-hidden="true">
+          <path d="M120,58 C82,38 42,10 6,4 C26,30 60,52 120,78 Z" />
+          <path d="M120,72 C84,62 46,44 12,44 C36,66 70,82 120,94 Z" />
+          <path d="M120,88 C88,86 56,78 24,82 C48,98 80,106 120,108 Z" />
+          <path d="M120,102 C94,106 70,106 44,116 C68,124 96,124 120,120 Z" />
+        </svg>
+      </div>
+
+      <!-- the ball, over everything -->
+      <svg class="web__ball" :viewBox="`0 0 ${size.w} ${size.h}`" aria-hidden="true">
+        <g v-if="ball.show" :transform="`translate(${ball.x} ${ball.y}) rotate(${ball.angle}) scale(${BALL_R / 100})`">
+          <defs>
+            <clipPath id="web-ball"><circle r="100" /></clipPath>
+            <clipPath id="web-ballL"><path d="M40,-112 C10,-20 -40,40 -150,132 L-220,220 L-220,-220 L40,-220 Z" /></clipPath>
+            <clipPath id="web-ballR"><path d="M136,-112 C106,-20 56,40 -54,148 L-54,220 L220,220 L220,-112 Z" /></clipPath>
+          </defs>
+          <!-- solid yarn; the gaps between bands are drawn in the dark colour -->
+          <g clip-path="url(#web-ball)" class="yarn">
+            <circle r="100" class="yarn__base" />
+            <g clip-path="url(#web-ballL)">
+              <path v-for="k in 11" :key="`l${k}`" class="yarn__line" :d="`M-150,${-202 + k * 32} L80,${-72 + k * 32}`" />
+            </g>
+            <g clip-path="url(#web-ballR)">
+              <path v-for="k in 11" :key="`r${k}`" class="yarn__line" :d="`M150,${-195 + k * 31} L-60,${-81 + k * 31}`" />
+            </g>
+            <template v-for="k in 5" :key="`m${k}`">
+              <path class="yarn__gap" :d="`M${16 + k * 24},${-112} C${-14 + k * 24},${-20} ${-64 + k * 24},${40} ${-174 + k * 24},${128 + k * 4}`" />
+              <path :d="`M${16 + k * 24},${-112} C${-14 + k * 24},${-20} ${-64 + k * 24},${40} ${-174 + k * 24},${128 + k * 4}`" />
+            </template>
+          </g>
+        </g>
+      </svg>
+    </div>
   </section>
 </template>
 
@@ -256,13 +252,10 @@ onBeforeUnmount(() => {
   font-family: var(--font-mono);
   color: var(--page-ink);
   background: var(--page-bg);
+  padding-bottom: clamp(1.5rem, 5vh, 4rem);
 }
 
 .awards__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
   padding: clamp(0.9rem, 2.5vh, 1.6rem) clamp(0.85rem, 2vw, 1.6rem);
 }
 
@@ -274,48 +267,72 @@ onBeforeUnmount(() => {
   color: var(--page-ink-strong);
 }
 
-.awards__list {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 clamp(1rem, 4vh, 3rem);
-}
+/* ---------- the web ---------- */
 
-.award {
+.web {
   position: relative;
-  /* no overflow clip: the ball sits down into its trail and overhangs */
 }
 
-.award__content {
+.web__strand,
+.web__ball {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(1rem, 4vw, 4rem);
-  padding: 0 clamp(0.85rem, 2vw, 1.6rem) 14px;
-  box-sizing: border-box;
+  overflow: visible;
+  pointer-events: none;
 }
 
-/* ---------- winged plaque: monochrome, uniform ---------- */
+.web__ball {
+  z-index: 2;
+}
+
+.trail {
+  fill: none;
+  stroke: var(--color-red);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- winged plaque: monochrome; three sizes ---------- */
 
 .plaque {
+  --w: 210px;
+  --h: 116px;
+  --wing: 62px;
+  --text: 0.82rem;
+  position: absolute;
+  z-index: 1;
   display: flex;
   align-items: center;
-  flex: 0 1 auto;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 160ms linear;
 }
+
+.plaque--on {
+  transform: translate(-50%, -50%);
+  opacity: 1;
+}
+
+.plaque--l { --w: clamp(190px, 19vw, 280px); --h: clamp(110px, 10.5vw, 152px); --wing: clamp(52px, 6vw, 88px); --text: clamp(0.8rem, 1.25vw, 1.15rem); }
+.plaque--m { --w: clamp(150px, 14vw, 210px); --h: clamp(92px, 8vw, 116px); --wing: clamp(40px, 4.4vw, 64px); --text: clamp(0.66rem, 0.95vw, 0.86rem); }
+.plaque--s { --w: clamp(120px, 11vw, 165px); --h: clamp(78px, 6.5vw, 94px); --wing: clamp(32px, 3.4vw, 48px); --text: clamp(0.56rem, 0.78vw, 0.7rem); }
 
 .plaque__wing {
   flex: none;
-  width: clamp(38px, 4.4vw, 66px);
+  width: var(--wing);
   height: auto;
-  margin-right: -10px;            /* tuck the wing roots under the plaque */
+  margin-right: -8px;
   align-self: flex-start;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .plaque__wing--r {
   transform: scaleX(-1);
   margin-right: 0;
-  margin-left: -10px;
+  margin-left: -8px;
 }
 
 .plaque__wing path {
@@ -329,11 +346,11 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  width: clamp(140px, 15vw, 220px);
-  height: 118px;
+  width: var(--w);
+  height: var(--h);
   display: grid;
   place-items: center;
-  padding: 1.3rem 0.9rem 1.5rem;
+  padding: 1.1rem 0.8rem 1.3rem;
   background: var(--page-bg);
   border: 3px solid var(--color-red);
   outline: 1px solid var(--color-red);
@@ -343,62 +360,45 @@ onBeforeUnmount(() => {
 
 .plaque__num {
   position: absolute;
-  top: -16px;
+  top: -15px;
   left: 50%;
   transform: translateX(-50%);
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--color-red);
   color: var(--page-bg);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
 }
 
 .plaque__text {
   margin: 0;
-  font-size: clamp(0.7rem, 1.05vw, 0.95rem);
+  font-size: var(--text);
   font-weight: 800;
   line-height: 1.25;
   text-transform: uppercase;
-  letter-spacing: -0.01em;
   color: var(--color-red);
 }
 
 .plaque__ribbon {
   position: absolute;
-  bottom: -13px;
+  bottom: -12px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 0.3rem 0.9rem;
+  padding: 0.28rem 0.85rem;
   background: var(--color-red);
   color: var(--page-bg);
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 800;
   letter-spacing: 0.2em;
   white-space: nowrap;
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
 }
 
-.award__lane {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.trail {
-  fill: none;
-  stroke: var(--color-red);
-  stroke-width: 7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+/* ---------- the ball ---------- */
 
 .yarn path {
   fill: none;
@@ -407,20 +407,24 @@ onBeforeUnmount(() => {
   stroke-linecap: round;
 }
 
-/* a wider dark copy under each band, so crossings and edges show a gap */
 .yarn path.yarn__gap {
   stroke: var(--page-bg);
   stroke-width: 29;
+}
+
+.yarn path.yarn__line {
+  stroke: var(--page-bg);
+  stroke-width: 8;
+  stroke-linecap: butt;
 }
 
 .yarn__base {
   fill: var(--color-red);
 }
 
-/* the dark gap between neighbouring bands in a fan */
-.yarn path.yarn__line {
-  stroke: var(--page-bg);
-  stroke-width: 8;
-  stroke-linecap: butt;
+@media (prefers-reduced-motion: reduce) {
+  .plaque {
+    transition: none;
+  }
 }
 </style>

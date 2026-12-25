@@ -135,16 +135,16 @@ annotated. They are **not** decoration draped over the content.
 - No transition into the dark page: everything below the hero is
   permanently dark (`.dark-zone`), and the page cuts hard from the primary
   colour to black where the hero ends.
-- Awards come first in the dark page (`Awards.vue`), then Selected Work.
-  Each award is a winged plaque — monochrome and uniform: a plain bordered
-  plaque (inset outline, number medallion on top, a short ribbon label from
-  the award's own wording) between two four-feather wings — two per line,
-  centred, a lone last one centred. Each line has its own yarn ball, as tall
-  as the line: when the line first comes into view it rolls across once at a
-  constant speed (right to left first, then alternating), covering the
-  plaques and leaving them behind, and unspools an uneven yarn trail that is
-  the line's divider. The last line's ball is a slow ease-out that comes to
-  rest just past that line's plaques and stays. The ball is solid
+- Awards and honors come first in the dark page (`Awards.vue`), then
+  Selected Work. One long yarn strand winds wildly through the section,
+  curving every which way and crossing back over itself, and ends up looking
+  like a web; the winged plaques (monochrome, uniform: bordered plaque, number
+  medallion, ribbon label, four-feather wings) sit in its openings, on top of
+  it. Bigger wins get bigger plaques: large for 1st/2nd place and SkyDeck,
+  medium for hackathon wins, small for the rest. When the section first comes
+  into view a yarn ball rolls the whole route once (steady, easing out only at
+  the end), laying the strand behind it; each plaque pops in as the ball
+  passes, and the ball rests at the end of the strand. The ball is solid
   `--color-red` (#FF2340) yarn with dark gaps between curved bands.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
