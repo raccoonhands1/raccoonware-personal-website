@@ -22,6 +22,9 @@ onBeforeUnmount(() => document.documentElement.classList.remove('landing-page'))
 
 <style scoped>
 .landing {
+  /* border-box, or width:100% plus the gutter padding overflows the screen
+     and the right-hand border gets clipped off. */
+  box-sizing: border-box;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
