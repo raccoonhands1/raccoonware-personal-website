@@ -113,8 +113,10 @@ annotated. They are **not** decoration draped over the content.
   base). Star paths are recentred so they pivot on their own centre. CSS
   never fades or moves the canvas.
 - When the intro finishes, Layer 1 hands off (exit time 100%) to `wobble`, a
-  6s loop that slowly deforms every bolt: each point drifts a few px across
-  the bolt and a little along it on its own rhythm, tips anchored. It has to
+  6s loop that slowly flexes every bolt as one piece: a slow wave travels
+  tip to end, each point's sideways offset set only by how far along the
+  bolt it sits, so the bolt never thins (area stays within a few %). Tips
+  are anchored; the big white bolt is pinned at both ends. It has to
   be on Layer 1 because the intro owns those vertices.
 - The cat's face follows the cursor anywhere on the page: the .riv's hit
   area is oversized, and `RiveCanvas` relays pointer moves from the whole
