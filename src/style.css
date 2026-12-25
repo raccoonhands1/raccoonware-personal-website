@@ -72,7 +72,8 @@ button {
     --page-ink-strong: var(--color-pure-black);
 }
 
-.landing.is-dark {
+.landing.is-dark,
+.dark-zone {
     /* Inverted, not lightened: the red carries over as the ink. */
     --page-bg: var(--color-black);
     --page-ink: var(--color-red);

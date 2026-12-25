@@ -132,14 +132,12 @@ annotated. They are **not** decoration draped over the content.
   distorting.
 - The footer's tail (`footer` › `sway`) swings slowly on a loop, the motion
   travelling down the bone chain to the tip.
-- The scroll transition into the dark page (`TransitionOverlay`) is
-  scrubbed, not played: `transition_bolt` › `in` follows how far you've
-  scrolled out of the hero (from 25% to 80% of a screen). The bolt is drawn
-  in the page red with `mix-blend-mode: difference`, so wherever it strikes
-  the page shows inverted (red↔black) and the dark page spreads with it. At
-  full cover the real `.is-dark` theme takes over and the overlay steps
-  aside; scrolling back up reverses it. The theme flip has no CSS
-  transition (it would flash).
+- The transition into the dark page (`Landing.vue`) is a boundary, not an
+  overlay. Everything below the hero is permanently dark (`.dark-zone`). A
+  lightning-shaped edge sweeps up the screen as you scroll out of the hero,
+  1:1 with scroll: the hero is clipped to the red side of it, the dark page
+  to the black side (a fixed black backdrop fills the gap behind the hero),
+  so each side's text only ever shows on its own colour.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
