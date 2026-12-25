@@ -99,9 +99,9 @@ const run = computed(() => `${line.value}  //////////////  `)
 /* Walking-cat separator: about two text lines tall, a little air each side. */
 .ticker__cat {
   display: inline-block;
-  width: 3.4em !important;
-  height: 1.8em !important;
-  margin: -0.4em 1.4em;
+  width: 2.9em !important;
+  height: 2.1em !important;
+  margin: -0.6em 1.2em -0.5em;
 }
 
 @keyframes ticker-scroll {
