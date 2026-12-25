@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageShell from '../layout/PageShell.vue'
+import Awards from './Awards.vue'
 import Footer from './Footer.vue'
 import Hero from './Hero.vue'
 import Work from './Work.vue'
@@ -12,6 +13,7 @@ import Work from './Work.vue'
   <PageShell>
     <Hero />
     <div class="dark-zone">
+      <Awards />
       <Work />
       <Footer />
     </div>

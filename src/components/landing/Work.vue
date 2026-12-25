@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { resume } from '../../data/resume'
-import Ticker from './Ticker.vue'
 
 // Selected, not exhaustive — four that show range rather than the whole list.
 const PICKED = ['Neurofocus', 'NeuralNurse', 'Catchup', 'VibeCut']
@@ -14,14 +13,6 @@ const projects = PICKED
   })
   .filter((p): p is { index: string; title: string; blurb: string } => p !== null)
 
-const awards = resume.achievements
-
-const ticker = [
-  '10110100011101',
-  'SELECTED WORK',
-  '01001110100011',
-  'HARDWARE · VISION · AGENTS',
-]
 </script>
 
 <template>
@@ -41,14 +32,6 @@ const ticker = [
       </li>
     </ol>
 
-    <Ticker :items="ticker" :duration="48" />
-
-    <div class="awards">
-      <span class="awards__label">AWARDS &amp; PROOF</span>
-      <ul>
-        <li v-for="award in awards" :key="award">{{ award }}</li>
-      </ul>
-    </div>
   </section>
 </template>
 
@@ -122,35 +105,4 @@ const ticker = [
   line-height: 1.7;
 }
 
-/* ---------- awards ---------- */
-
-.awards {
-  padding: clamp(0.9rem, 2.5vh, 1.6rem) clamp(0.85rem, 2vw, 1.6rem);
-}
-
-.awards__label {
-  display: block;
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--page-ink);
-  font-size: clamp(0.5rem, 0.72vw, 0.7rem);
-  font-weight: 700;
-  letter-spacing: 0.22em;
-}
-
-.awards ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 0.3rem clamp(1rem, 3vw, 2.5rem);
-}
-
-.awards li {
-  padding: 0.3rem 0;
-  border-bottom: 1px solid var(--page-ink);
-  font-size: clamp(0.55rem, 0.85vw, 0.78rem);
-  line-height: 1.5;
-}
 </style>
