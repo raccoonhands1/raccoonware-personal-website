@@ -64,21 +64,46 @@ function soften(offset: number, half: number) {
   return REACH * half * Math.tanh(offset / (REACH * half))
 }
 
-function relayPointer(event: MouseEvent) {
-  // Ignore the synthetic events we dispatch ourselves, or we'd loop forever.
-  if (!event.isTrusted || !canvas.value) return
+/** Last real pointer position, so a scroll can re-aim without a move. */
+let lastX: number | null = null
+let lastY = 0
+
+function sendPointer() {
+  if (!canvas.value || lastX === null) return
   const r = canvas.value.getBoundingClientRect()
   const cx = r.left + r.width / 2
   const cy = r.top + r.height / 2
   canvas.value.dispatchEvent(new MouseEvent('mousemove', {
-    clientX: cx + soften(event.clientX - cx, r.width / 2),
-    clientY: cy + soften(event.clientY - cy, r.height / 2),
+    clientX: cx + soften(lastX - cx, r.width / 2),
+    clientY: cy + soften(lastY - cy, r.height / 2),
     bubbles: false,
   }))
 }
 
+function relayPointer(event: MouseEvent) {
+  // Ignore the synthetic events we dispatch ourselves, or we'd loop forever.
+  if (!event.isTrusted) return
+  lastX = event.clientX
+  lastY = event.clientY
+  sendPointer()
+}
+
+// Scrolling moves the art under a still cursor, so re-send the last
+// position (once per frame) whenever the page scrolls or resizes.
+let resendQueued = false
+function resendPointer() {
+  if (resendQueued) return
+  resendQueued = true
+  requestAnimationFrame(() => {
+    resendQueued = false
+    sendPointer()
+  })
+}
+
 function teardown() {
   window.removeEventListener('mousemove', relayPointer)
+  window.removeEventListener('scroll', resendPointer)
+  window.removeEventListener('resize', resendPointer)
   observer?.disconnect()
   observer = null
   rive.value?.cleanup()
@@ -116,7 +141,11 @@ function mount() {
       }
       if (props.viewModel) bindNamedViewModel(instance, props.viewModel)
       if (props.debugBindings) describeBindings(instance)
-      if (props.forwardPointer) window.addEventListener('mousemove', relayPointer)
+      if (props.forwardPointer) {
+        window.addEventListener('mousemove', relayPointer)
+        window.addEventListener('scroll', resendPointer, { passive: true })
+        window.addEventListener('resize', resendPointer)
+      }
       const { maxX, maxY } = instance.bounds
       emit('load', instance, maxY ? maxX / maxY : 1)
     },
