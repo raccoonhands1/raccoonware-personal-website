@@ -110,7 +110,6 @@ const ticker = [
       <ol class="statement">
         <li v-for="line in statement" :key="line.index">
           <span v-if="line.index" class="statement__index">{{ line.index }}</span>
-          <span class="statement__rule" aria-hidden="true" />
           <span class="statement__text">{{ line.text }}</span>
         </li>
       </ol>
