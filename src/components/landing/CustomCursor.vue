@@ -165,15 +165,20 @@ onBeforeUnmount(() => {
 .cursor__art {
   display: block;
   transform-origin: 16% 10%;
-  transition: transform 120ms ease-out;
+  /* Hover and release spring back with a slight overshoot, so the arrow
+     snaps rather than drifts into place. */
+  transition: transform 150ms cubic-bezier(0.34, 1.7, 0.64, 1);
 }
 
 .cursor--hot .cursor__art {
   transform: scale(1.18);
 }
 
+/* The press lands almost at once: a click should feel immediate. */
 .cursor--down .cursor__art {
-  transform: scale(0.82);
+  transform: scale(0.8);
+  transition-duration: 55ms;
+  transition-timing-function: ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

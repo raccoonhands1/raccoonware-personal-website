@@ -153,6 +153,7 @@ analogue of `paint-order: stroke fill` in CSS).
 - The native cursor is hidden only *after* the first real pointer move, via
   `html.custom-cursor-active` — never leave a window with no cursor at all.
 - Coarse pointers (touch) keep the system default; the component no-ops.
-- States are scale-only: `1.18` over interactive elements, `0.82` while
-  pressed. No colour change, no trail, no lag/lerp — the arrow tracks the
+- States are scale-only: `1.18` over interactive elements, `0.8` while
+  pressed. The press lands in ~55ms; hover and release spring back in
+  ~150ms with a slight overshoot. No colour change, no trail, no lag/lerp — the arrow tracks the
   pointer exactly.
