@@ -10,9 +10,10 @@ import Ticker from './Ticker.vue'
 // up — the last two overlapping. Each stage starts the next, so a slow .riv delays the
 // sequence rather than desyncing it; if the file never loads at all, the
 // fallback runs it anyway.
-// How long after the .riv loads before the ruler starts — the cat is
-// mid-entrance by then, so the page builds around it rather than after it.
-const CAT_FADE = 450
+// How long after the .riv loads before the ruler starts. The intro holds
+// for 0.5s (to ride out page-load jank), then the white bolt lands; the
+// panel starts building as the cat slides in.
+const CAT_FADE = 900
 // The ruler keeps settling for RULER_SETTLE, but the panel comes in partway
 // through rather than queueing behind it — the two stages overlap.
 const RULER_LEAD = 520

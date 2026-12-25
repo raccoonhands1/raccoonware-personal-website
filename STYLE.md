@@ -95,13 +95,18 @@ annotated. They are **not** decoration draped over the content.
 - Slow, mechanical, looping. Tickers scroll linearly and forever; nothing
   eases, bounces or fades in on scroll.
 - The one exception is the hero's intro, which plays once on load. The cat's
-  entrance lives in the .riv (`Artboard` › `Timeline 1`), in this order: the
-  big white bolt wipes in first and fast; the other bolts strike out from
-  their tips on a stagger (the same technique as `transition_bolt`); once the
-  white bolt has landed, the cat slides in right-to-left in a straight line
-  (no scale, no rotation) with its yellow eyebrow riding alongside — that
-  shape is part of the face, not a bolt; the stars pop in last. CSS never
-  fades or moves the canvas.
+  entrance lives in the .riv (`Artboard` › `Timeline 1`). After a 0.5s
+  hold (page-load jank would otherwise eat the first frames): the big white
+  bolt wipes in first; the other bolts strike out from their tips on a
+  stagger (the same technique as `transition_bolt`); once the white bolt has
+  landed, the cat slides in right-to-left in a straight line (no scale, no
+  rotation) with its yellow eyebrow riding alongside — that shape is part of
+  the face, not a bolt — clipped to the area up-left of the white bolt
+  (`cat_mask`) so it emerges from behind it; then the stars and the eye
+  sparkles pop in. A second state machine layer (`twinkle`) keeps the stars
+  pulsing forever. CSS never fades or moves the canvas.
+- The footer's tail (`footer` › `sway`) swings slowly on a loop, the motion
+  travelling down the bone chain to the tip.
 - The bolt wipe (`transition_bolt`) plays once when you scroll down out of
   the hero — strike to full cover, then clear — and re-arms at the top. It
   starts in an empty `idle` state; nothing plays on load. Then the ruler settles, then the column slides in and its bands
