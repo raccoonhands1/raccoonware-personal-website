@@ -86,8 +86,10 @@ onMounted(() => {
   window.addEventListener('mousemove', onMove, { passive: true })
   window.addEventListener('mousedown', down)
   window.addEventListener('mouseup', up)
-  document.addEventListener('mouseleave', onLeave)
-  document.addEventListener('mouseenter', onEnter)
+  // On the root element: `document` never fires mouseleave/mouseenter, so
+  // the arrow used to stay stuck at the window edge after the pointer left.
+  document.documentElement.addEventListener('mouseleave', onLeave)
+  document.documentElement.addEventListener('mouseenter', onEnter)
 })
 
 onBeforeUnmount(() => {
@@ -95,8 +97,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('mousemove', onMove)
   window.removeEventListener('mousedown', down)
   window.removeEventListener('mouseup', up)
-  document.removeEventListener('mouseleave', onLeave)
-  document.removeEventListener('mouseenter', onEnter)
+  document.documentElement.removeEventListener('mouseleave', onLeave)
+  document.documentElement.removeEventListener('mouseenter', onEnter)
 })
 </script>
 

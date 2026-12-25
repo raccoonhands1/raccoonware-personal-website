@@ -121,7 +121,10 @@ function mount() {
     artboard: props.artboard,
     stateMachine: props.stateMachine,
     animations: props.animations,
-    autoplay: props.autoplay,
+    // With nothing named, the runtime would auto-play the first *linear*
+    // animation on top of the state machine started in onLoad, so the same
+    // timeline ran twice. Start paused and let onLoad pick the state machine.
+    autoplay: props.autoplay && !!(props.stateMachine || props.animations),
     autoBind: props.autoBind,
     layout: new Layout({ fit: Fit[props.fit], alignment: Alignment[props.alignment] }),
     onLoad: () => {
