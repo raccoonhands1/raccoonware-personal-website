@@ -105,8 +105,9 @@ annotated. They are **not** decoration draped over the content.
   (`cat_mask`) so it emerges from behind it — no fade, it moves in fully
   opaque. The eye sparkles are part of the face: always there, never
   popped. A second state machine layer (`twinkle`) runs forever: the eye
-  sparkles breathe slowly, and every other star is a sparkle — it spins in,
-  overshoots and settles, turns slowly, then spins out as it shrinks — on
+  sparkles breathe slowly, and every other star is a sparkle — a glint that
+  flashes tall, then wide, then settles, drifts with one shimmer, then
+  swells and collapses as it spins out — spread round the whole piece, on
   staggered timings that start once the cat has landed. Star paths are
   recentred so they pivot on their own centre. CSS never fades or moves the
   canvas.
