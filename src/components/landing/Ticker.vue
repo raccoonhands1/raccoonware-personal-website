@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import RiveCanvas from '../rive/RiveCanvas.vue'
 
 const props = withDefaults(defineProps<{
   /** Chunks are joined with slash runs, then repeated to fill the rail. */
@@ -8,10 +9,14 @@ const props = withDefaults(defineProps<{
   reverse?: boolean
   /** Run the rail top-to-bottom instead of left-to-right. */
   vertical?: boolean
+  /** Separate chunks with a little walking cat (public/cat-walk.riv)
+   *  instead of slash runs. */
+  cats?: boolean
 }>(), {
   duration: 38,
   reverse: false,
   vertical: false,
+  cats: false,
 })
 
 const line = computed(() => props.items.join('  //////////////  '))
@@ -28,8 +33,18 @@ const run = computed(() => `${line.value}  //////////////  `)
         :style="{ animationDuration: `${duration}s` }"
       >
         <!-- Two copies so the translate can loop seamlessly at -50%. -->
-        <span class="ticker__run">{{ run }}</span>
-        <span class="ticker__run">{{ run }}</span>
+        <template v-if="cats">
+          <span v-for="copy in 2" :key="copy" class="ticker__run">
+            <template v-for="item in items" :key="item">
+              <span>{{ item }}</span>
+              <RiveCanvas class="ticker__cat" src="/cat-walk.riv" fit="Contain" alignment="Center" />
+            </template>
+          </span>
+        </template>
+        <template v-else>
+          <span class="ticker__run">{{ run }}</span>
+          <span class="ticker__run">{{ run }}</span>
+        </template>
       </div>
     </div>
     <span class="ticker__cap">{{ reverse ? '▸' : '◂' }}</span>
@@ -77,6 +92,16 @@ const run = computed(() => `${line.value}  //////////////  `)
 
 .ticker__run {
   white-space: pre;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Walking-cat separator: about two text lines tall, a little air each side. */
+.ticker__cat {
+  display: inline-block;
+  width: 3.4em !important;
+  height: 1.8em !important;
+  margin: -0.4em 1.4em;
 }
 
 @keyframes ticker-scroll {

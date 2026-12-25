@@ -101,7 +101,7 @@ const ticker = [
     <div class="col">
       <SiteBar />
 
-      <Ticker :items="ticker" :duration="44" />
+      <Ticker :items="ticker" :duration="44" cats />
 
       <h1 class="name">
         <span>CLAYTON</span>
