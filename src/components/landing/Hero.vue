@@ -70,11 +70,9 @@ function onScroll() {
 /** Whatever you're building right now — swap this one line to update the bar. */
 const currentProject = 'Ascent : Fitness Battles'
 
-// Three separate claims, so the indices mean something.
+// One line now, so no index numbers.
 const statement = [
-  { index: '01', text: 'READ THE SPEC.' },
-  { index: '02', text: 'WRITE THE CODE.' },
-  { index: '03', text: 'SHIP IT.' },
+  { index: '', text: 'BUILD SOMETHING BETTER.' },
 ]
 
 const ticker = [
@@ -110,14 +108,14 @@ const ticker = [
 
       <ol class="statement">
         <li v-for="line in statement" :key="line.index">
-          <span class="statement__index">{{ line.index }}</span>
+          <span v-if="line.index" class="statement__index">{{ line.index }}</span>
           <span class="statement__rule" aria-hidden="true" />
           <span class="statement__text">{{ line.text }}</span>
         </li>
       </ol>
 
       <div class="col__say">
-        <p>Build something better.</p>
+        <p>Software engineer.</p>
         <p>Currently building <span class="arrow">→</span> <b>{{ currentProject }}</b></p>
       </div>
     </div>
