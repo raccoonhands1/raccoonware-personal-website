@@ -109,14 +109,13 @@ annotated. They are **not** decoration draped over the content.
   flashes tall, then wide, then settles, drifts with one shimmer, then
   swells and collapses as it spins out — spread round the whole piece, on
   staggered timings that start once the cat has landed.
-  The same layer twitches the back ear now and then (re-pivoted to its base)
-.
+  The same layer twitches the back ear now and then (re-pivoted to its
+  base). Star paths are recentred so they pivot on their own centre. CSS
+  never fades or moves the canvas.
 - When the intro finishes, Layer 1 hands off (exit time 100%) to `wobble`, a
   6s loop that slowly deforms every bolt: each point drifts a few px across
   the bolt and a little along it on its own rhythm, tips anchored. It has to
-  be on Layer 1 because the intro owns those vertices. Star paths are
-  recentred so they pivot on their own centre. CSS never fades or moves the
-  canvas.
+  be on Layer 1 because the intro owns those vertices.
 - The cat's face follows the cursor anywhere on the page: the .riv's hit
   area is oversized, and `RiveCanvas` relays pointer moves from the whole
   window, easing far-off positions (tanh) so the face turns without
