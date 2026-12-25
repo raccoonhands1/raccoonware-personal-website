@@ -102,9 +102,12 @@ annotated. They are **not** decoration draped over the content.
   landed, the cat slides in right-to-left in a straight line (no scale, no
   rotation) with its yellow eyebrow riding alongside — that shape is part of
   the face, not a bolt — clipped to the area up-left of the white bolt
-  (`cat_mask`) so it emerges from behind it; then the stars and the eye
-  sparkles pop in. A second state machine layer (`twinkle`) keeps the stars
-  pulsing forever. CSS never fades or moves the canvas.
+  (`cat_mask`) so it emerges from behind it — no fade, it moves in fully
+  opaque; then the artwork's stars pop in and stay put. The eye sparkles are
+  part of the face: always there, never popped. A second state machine layer
+  (`twinkle`) runs forever: the eye sparkles pulse slowly, and a set of extra
+  stars blink in and out around the cat at staggered times. CSS never fades
+  or moves the canvas.
 - The footer's tail (`footer` › `sway`) swings slowly on a loop, the motion
   travelling down the bone chain to the tip.
 - The bolt wipe (`transition_bolt`) plays once when you scroll down out of
