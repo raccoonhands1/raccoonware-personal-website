@@ -12,6 +12,9 @@ const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
 const AXIS_Z = new THREE.Vector3(0, 0, 1);
 
+const BANK_GAIN = 0.5; // visual roll leaned into a turn, per rad/s of yaw rate
+const BANK_MAX = 0.75; // max bank angle (rad)
+
 // Model fit — tweak if the ship faces the wrong way or is the wrong size.
 const SHIP_MODEL_URL = "/spaceship/scene.gltf";
 const SHIP_EMISSIVE_URL = "/spaceship/textures/Ship_emissive.png";
@@ -23,7 +26,9 @@ export class Spacecraft {
     readonly position = new THREE.Vector3();
     readonly velocity = new THREE.Vector3();
     readonly orientation = new THREE.Quaternion();
-    readonly angVel = new THREE.Vector3(); // local pitch(x)/yaw(y)/roll(z) rates, rad/s
+    readonly angVel = new THREE.Vector3(); // local pitch(x)/yaw(y)/roll(z) rates, rad/s (surface mode)
+    heading = 0; // planar flight: yaw angle about world up, rad
+    yawVel = 0; // planar flight: turn rate, rad/s
 
     private readonly _forward = new THREE.Vector3();
     private readonly _tmpQ = new THREE.Quaternion();
@@ -157,6 +162,36 @@ export class Spacecraft {
             this.orientation.multiply(this._tmpQ);
         }
         this.orientation.normalize();
+    }
+
+    /**
+     * Stabilized 2.5D steering (free-flight phase): the ship stays LEVEL (up =
+     * world up, no roll, no pitch) and only turns left/right about the vertical
+     * axis. Floaty like applyRotation — yaw carries momentum and eases to rest —
+     * so it can't tumble or get spatially disorienting.
+     */
+    steerPlanar(yawInput: number, dt: number) {
+        this.yawVel += -yawInput * TURN_ACCEL * dt;
+        this.yawVel *= Math.exp(-TURN_DAMP * dt);
+        this.yawVel = Math.max(-TURN_MAX, Math.min(TURN_MAX, this.yawVel));
+        this.heading += this.yawVel * dt;
+
+        // Level heading about world up, then BANK into the turn: a purely cosmetic
+        // roll about the forward axis (leaves the horizontal heading + thrust
+        // direction untouched) so turning reads as a lean, not a flat sideways
+        // slide. Eases back to level as the turn rate decays.
+        const bank = Math.max(-BANK_MAX, Math.min(BANK_MAX, this.yawVel * BANK_GAIN));
+        this.orientation.setFromAxisAngle(AXIS_Y, this.heading);
+        this._tmpQ.setFromAxisAngle(AXIS_Z, bank);
+        this.orientation.multiply(this._tmpQ);
+    }
+
+    /** Point the (level) heading along a horizontal direction; used on spawn /
+     *  when returning from the surface, to sync the planar steering state. */
+    faceHeadingFrom(dir: THREE.Vector3) {
+        this.heading = Math.atan2(-dir.x, -dir.z); // matches R_y(heading)*(0,0,-1)
+        this.yawVel = 0;
+        this.orientation.setFromAxisAngle(AXIS_Y, this.heading);
     }
 
     /** Shift: accelerate along forward. Infinite fuel. */

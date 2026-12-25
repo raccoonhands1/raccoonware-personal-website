@@ -23,7 +23,7 @@
                 {{ payload.link.label }} ↗
             </a>
 
-            <div class="footer">ORBIT ESTABLISHED · leave the SOI to close</div>
+            <div class="footer">keep scrolling ↓</div>
         </aside>
     </Transition>
 </template>
@@ -38,7 +38,7 @@ payloadById.set(star.id, star.payload);
 for (const p of planets) payloadById.set(p.id, p.payload);
 
 const payload = computed<Payload | null>(() =>
-    gameStore.orbitingPlanetId ? payloadById.get(gameStore.orbitingPlanetId) ?? null : null
+    gameStore.revealId ? payloadById.get(gameStore.revealId) ?? null : null
 );
 </script>
 

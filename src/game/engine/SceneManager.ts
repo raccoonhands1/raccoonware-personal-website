@@ -1,6 +1,6 @@
 // Owns the Three.js scene graph, renderer, and camera object plus the ambient
-// set-dressing (starfield, faint orbit rings, low ambient light). Systems add
-// their meshes here; the Engine calls render() each frame.
+// set-dressing (starfield, low ambient light). Systems add their meshes here;
+// the Engine calls render() each frame.
 
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -15,7 +15,13 @@ import {
     STAR_COUNT,
     STAR_FIELD_RADIUS,
 } from "../constants";
-import { planets } from "@/data/solarSystem";
+
+// A registered gravitational lens (the black hole): it wants the scene rendered
+// WITHOUT it as a texture, so its shader can bend that light around the shadow.
+interface LensObject {
+    group: THREE.Object3D;
+    setBackgroundTexture(tex: THREE.Texture): void;
+}
 
 export class SceneManager {
     readonly scene = new THREE.Scene();
@@ -23,6 +29,9 @@ export class SceneManager {
     readonly renderer: THREE.WebGLRenderer;
     private readonly canvas: HTMLCanvasElement;
     private readonly composer: EffectComposer;
+    private lens: LensObject | null = null;
+    private readonly sceneRT: THREE.WebGLRenderTarget;
+    private readonly _bufSize = new THREE.Vector2();
 
     constructor(canvas: HTMLCanvasElement) {
         this.canvas = canvas;
@@ -42,7 +51,6 @@ export class SceneManager {
 
         this.scene.add(new THREE.AmbientLight(0x334455, 0.6));
         this.scene.add(this.buildStarfield());
-        for (const ring of this.buildOrbitRings()) this.scene.add(ring);
 
         // Post-processing: threshold bloom so the HDR accretion disk / photon
         // ring (and the sun) glow. RenderPass -> bloom -> OutputPass (which does
@@ -62,6 +70,13 @@ export class SceneManager {
         this.composer.addPass(new OutputPass());
         this.composer.setSize(w, h);
 
+        // Offscreen target holding the scene rendered without the lens, in HDR/
+        // linear to match the composer's working space.
+        this.renderer.getDrawingBufferSize(this._bufSize);
+        this.sceneRT = new THREE.WebGLRenderTarget(this._bufSize.x, this._bufSize.y, {
+            type: THREE.HalfFloatType,
+        });
+
         window.addEventListener("resize", this.resize);
     }
 
@@ -69,7 +84,22 @@ export class SceneManager {
         this.scene.add(obj);
     }
 
+    /** Register the black hole so its background can be lensed (see render()). */
+    registerLens(lens: LensObject) {
+        this.lens = lens;
+    }
+
     render() {
+        // Pre-pass: render the scene WITHOUT the hole into sceneRT, then hand it
+        // to the lens shader so it can bend that light. Then composite for real.
+        if (this.lens) {
+            this.lens.group.visible = false;
+            this.renderer.setRenderTarget(this.sceneRT);
+            this.renderer.render(this.scene, this.camera);
+            this.renderer.setRenderTarget(null);
+            this.lens.group.visible = true;
+            this.lens.setBackgroundTexture(this.sceneRT.texture);
+        }
         this.composer.render();
     }
 
@@ -78,6 +108,8 @@ export class SceneManager {
         const h = this.canvas.clientHeight || window.innerHeight;
         this.renderer.setSize(w, h, false);
         this.composer?.setSize(w, h);
+        this.renderer.getDrawingBufferSize(this._bufSize);
+        this.sceneRT?.setSize(this._bufSize.x, this._bufSize.y);
         this.camera.aspect = w / Math.max(h, 1);
         this.camera.updateProjectionMatrix();
     };
@@ -85,6 +117,7 @@ export class SceneManager {
     dispose() {
         window.removeEventListener("resize", this.resize);
         this.composer.dispose();
+        this.sceneRT.dispose();
         this.renderer.dispose();
         this.scene.traverse((o) => {
             const mesh = o as THREE.Mesh;
@@ -110,19 +143,5 @@ export class SceneManager {
         geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
         const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.4, sizeAttenuation: false });
         return new THREE.Points(geo, mat);
-    }
-
-    private buildOrbitRings(): THREE.Line[] {
-        return planets.map((p) => {
-            const segments = 128;
-            const pts: THREE.Vector3[] = [];
-            for (let i = 0; i <= segments; i++) {
-                const a = (i / segments) * Math.PI * 2;
-                pts.push(new THREE.Vector3(Math.cos(a) * p.orbitRadius, 0, Math.sin(a) * p.orbitRadius));
-            }
-            const geo = new THREE.BufferGeometry().setFromPoints(pts);
-            const mat = new THREE.LineBasicMaterial({ color: 0x223046 });
-            return new THREE.Line(geo, mat);
-        });
     }
 }

@@ -48,7 +48,7 @@ export const star: StarConfig = {
     id: "sun",
     name: `${resume.contact.name} — ${resume.contact.title}`,
     color: 0xffcc44,
-    size: 1000,
+    size: 400,
     mass: 20000,
     payload: {
         kicker: "MISSION CONTROL",
@@ -85,12 +85,11 @@ export interface BlackHoleConfig {
 }
 
 // A raymarched Schwarzschild black hole (technique ported from dgreenheck/
-// webgpu-black-hole into a WebGL shader; see entities/BlackHole.ts). It lives
-// ABOVE the ecliptic and inside the boundary spring (55000), so you can fly your
-// ship out to it and circle it in one seamless view. Purely visual — no gravity,
-// so the tuned orbital physics are untouched.
+// webgpu-black-hole into a WebGL shader; see entities/BlackHole.ts). It's the
+// FINALE of the scroll journey — sits at the far end of the cluster; the ship
+// spirals into an orbit around it at the end. Purely visual — no gravity.
 export const blackHole: BlackHoleConfig = {
-    position: [0, 6000, 9000],
+    position: [0, 1800, -10500],
     radius: 900,
     diskInner: 2.6,
     diskOuter: 6.0,
@@ -108,21 +107,22 @@ export const blackHole: BlackHoleConfig = {
 
 // ---- Planets: ordered inner -> outer by orbitRadius -------------------------
 
-// Colossal worlds. Rule: mass ≈ 200 * size, soi ≈ 2.5 * size (a well big enough
-// to orbit in but small enough that orbits stay separated at this scale). The
-// orbit-capture assist makes settling into orbit nearly automatic once you
-// coast inside a SOI. Orbit speeds are low so planets drift slowly.
+// Positions for the scroll-driven CINEMATIC (see engine/Cinematic.ts). Not a
+// playable system anymore — orbitSpeed 0, mass/soi unused. Education is a big
+// "origin" world near the ship's start; the rest are clustered along the path
+// out toward the black-hole finale. orbitRadius/orbitPhase just encode each
+// body's fixed XZ position: x = R·cos(phase), z = R·sin(phase).
 export const planets: PlanetConfig[] = [
     {
         id: "education",
         name: "Education",
         color: 0x6ec6ff,
-        size: 300,
-        mass: 6000000,
-        soi: 1500,
-        orbitRadius: 6000,
-        orbitSpeed: 0.0005,
-        orbitPhase: 0.3,
+        size: 900,
+        mass: 3000000,
+        soi: 320,
+        orbitRadius: 2800,
+        orbitSpeed: 0,
+        orbitPhase: -1.5708,
         payload: {
             kicker: "ORIGIN",
             heading: "Education",
@@ -136,12 +136,12 @@ export const planets: PlanetConfig[] = [
         id: "skills",
         name: "Technical Skills",
         color: 0x9d7bff,
-        size: 340,
-        mass: 6800000,
-        soi: 1700,
-        orbitRadius: 11200,
-        orbitSpeed: 0.000268,
-        orbitPhase: 2.1,
+        size: 200,
+        mass: 4000000,
+        soi: 420,
+        orbitRadius: 4741,
+        orbitSpeed: 0,
+        orbitPhase: -2.052,
         payload: {
             kicker: "TOOLKIT",
             heading: "Technical Skills",
@@ -152,12 +152,12 @@ export const planets: PlanetConfig[] = [
         id: "vibecut",
         name: "VibeCut",
         color: 0xff7b7b,
-        size: 380,
-        mass: 7600000,
-        soi: 1900,
-        orbitRadius: 16400,
-        orbitSpeed: 0.000183,
-        orbitPhase: 4.0,
+        size: 200,
+        mass: 4000000,
+        soi: 420,
+        orbitRadius: 5016,
+        orbitSpeed: 0,
+        orbitPhase: -1.163,
         payload: {
             kicker: "PROJECT",
             heading: resume.experience[0].title,
@@ -168,12 +168,12 @@ export const planets: PlanetConfig[] = [
         id: "neurofocus",
         name: "Neurofocus",
         color: 0x67e8b0,
-        size: 420,
-        mass: 8400000,
-        soi: 2100,
-        orbitRadius: 22000,
-        orbitSpeed: 0.000136,
-        orbitPhase: 1.2,
+        size: 210,
+        mass: 4200000,
+        soi: 440,
+        orbitRadius: 6185,
+        orbitSpeed: 0,
+        orbitPhase: -1.816,
         payload: {
             kicker: "PROJECT · NEUROTECH",
             heading: resume.experience[1].title,
@@ -184,12 +184,12 @@ export const planets: PlanetConfig[] = [
         id: "neuralnurse",
         name: "NeuralNurse",
         color: 0xffd166,
-        size: 420,
-        mass: 8400000,
-        soi: 2100,
-        orbitRadius: 28000,
-        orbitSpeed: 0.000107,
-        orbitPhase: 5.4,
+        size: 210,
+        mass: 4200000,
+        soi: 440,
+        orbitRadius: 6648,
+        orbitSpeed: 0,
+        orbitPhase: -1.297,
         payload: {
             kicker: "PROJECT · HARDWARE",
             heading: resume.experience[2].title,
@@ -200,12 +200,12 @@ export const planets: PlanetConfig[] = [
         id: "catchup",
         name: "Catchup",
         color: 0x4fc3f7,
-        size: 460,
-        mass: 9200000,
-        soi: 2300,
-        orbitRadius: 34000,
-        orbitSpeed: 0.0000882,
-        orbitPhase: 3.1,
+        size: 220,
+        mass: 4400000,
+        soi: 460,
+        orbitRadius: 7642,
+        orbitSpeed: 0,
+        orbitPhase: -1.676,
         payload: {
             kicker: "PROJECT · AI",
             heading: resume.experience[3].title,
@@ -217,12 +217,12 @@ export const planets: PlanetConfig[] = [
         id: "leadership",
         name: "Leadership",
         color: 0xff9e57,
-        size: 380,
-        mass: 7600000,
-        soi: 1900,
-        orbitRadius: 40000,
-        orbitSpeed: 0.000075,
-        orbitPhase: 0.9,
+        size: 200,
+        mass: 4000000,
+        soi: 420,
+        orbitRadius: 7991,
+        orbitSpeed: 0,
+        orbitPhase: -1.420,
         payload: {
             kicker: "LEADERSHIP",
             heading: "Shortform Studio",
@@ -233,12 +233,12 @@ export const planets: PlanetConfig[] = [
         id: "achievements",
         name: "Achievements",
         color: 0xf5f0c8,
-        size: 520,
-        mass: 10400000,
-        soi: 2600,
-        orbitRadius: 46000,
-        orbitSpeed: 0.0000652,
-        orbitPhase: 4.7,
+        size: 240,
+        mass: 4800000,
+        soi: 500,
+        orbitRadius: 8600,
+        orbitSpeed: 0,
+        orbitPhase: -1.5708,
         payload: {
             kicker: "HONORS",
             heading: "Achievements",
