@@ -2,68 +2,69 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import RiveCanvas from '../rive/RiveCanvas.vue'
 
+// The bolt wipe that plays once when you scroll down out of the hero.
+//
+// In the .riv, `transition_bolt` › State Machine 1 starts in an empty `idle`
+// state, so nothing shows on load. Its view-model triggers drive the rest:
+//   in  — the bolt strikes across until it covers the screen
+//   out — the same animation reversed, clearing the screen again
+// So a strike is `in`, then `out` once the cover is complete. The screen is
+// never left covered.
 const props = withDefaults(defineProps<{
   /** File holding the transition artboard. */
   src?: string
   /** Artboard holding the bolt — a second artboard in the same file. */
   artboard?: string
-  /** Named up front so Rive starts it, rather than a linear animation. */
   stateMachine?: string
   enterTrigger?: string
   leaveTrigger?: string
-  /** Scroll distance, in px, that sets the wipe off. */
-  offset?: number
-  /**
-   * Optional view-model Number the state machine scrubs a timeline with.
-   * Leave unset to use the in/out triggers instead of scroll-linked scrubbing.
-   */
-  progressProperty?: string
-  /** Scroll distance, in px, mapped onto the full progress range. */
-  range?: number
-  /** Value written at 100% — Rive number inputs are usually 0-100. */
-  scale?: number
+  /** How far down the hero (fraction of the viewport) the strike fires. */
+  threshold?: number
+  /** Re-arm once the page is back within this many px of the top. */
+  rearmAt?: number
+  /** Time from `in` to full cover, then into `out` (frame 50 of 60 at 60fps). */
+  coverMs?: number
 }>(), {
   src: '/cat-follow-mouse.riv',
   artboard: 'transition_bolt',
   stateMachine: 'State Machine 1',
   enterTrigger: 'in',
   leaveTrigger: 'out',
-  offset: 60,
-  range: 600,
-  scale: 100,
+  threshold: 0.35,
+  rearmAt: 40,
+  coverMs: 850,
 })
 
 const art = ref<InstanceType<typeof RiveCanvas> | null>(null)
 const missing = ref(false)
-let past = false
 
-function scrollTop(event?: Event): number {
-  const target = event?.target
-  if (target && target !== document && target !== window) {
-    return (target as HTMLElement).scrollTop
-  }
+let armed = true
+let timer = 0
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function scrollTop(): number {
   return window.scrollY || document.documentElement.scrollTop
 }
 
-let queued = false
+function strike() {
+  if (!art.value?.fire(props.enterTrigger)) return false
+  window.clearTimeout(timer)
+  timer = window.setTimeout(() => art.value?.fire(props.leaveTrigger), props.coverMs)
+  return true
+}
 
-function onScroll(event?: Event) {
-  const top = scrollTop(event)
-
-  // Scroll-linked scrubbing, if a number property was named.
-  if (props.progressProperty && !queued) {
-    queued = true
-    requestAnimationFrame(() => {
-      queued = false
-      const p = Math.min(Math.max(top / props.range, 0), 1)
-      art.value?.setNumber(props.progressProperty!, p * props.scale)
-    })
+function onScroll() {
+  const top = scrollTop()
+  if (top <= props.rearmAt) {
+    // Back at the top: get ready for the next strike, without playing one.
+    armed = true
+    return
   }
-
-  const beyond = top > props.offset
-  if (beyond === past) return
-  past = beyond
-  art.value?.fire(beyond ? props.enterTrigger : props.leaveTrigger)
+  if (armed && top > window.innerHeight * props.threshold) {
+    // Only disarm if the trigger actually landed (the .riv may still be
+    // loading); otherwise the next scroll event tries again.
+    if (strike()) armed = false
+  }
 }
 
 function onMissing() {
@@ -75,20 +76,22 @@ function onMissing() {
 }
 
 onMounted(() => {
-  // Capture phase, because scroll events do not bubble — this catches the
-  // document scrolling *and* any inner element that ends up scrolling.
-  window.addEventListener('scroll', onScroll, { capture: true, passive: true })
-  onScroll()
+  if (reduced) return
+  // Reloaded part-way down the page: don't strike until it's been back to
+  // the top once.
+  armed = scrollTop() <= props.rearmAt
+  window.addEventListener('scroll', onScroll, { passive: true })
 })
 
-onBeforeUnmount(() =>
-  window.removeEventListener('scroll', onScroll, { capture: true }),
-)
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.clearTimeout(timer)
+})
 </script>
 
 <template>
   <!-- Spans the viewport above every section; never intercepts clicks. -->
-  <div class="overlay" :class="{ 'overlay--missing': missing }">
+  <div v-if="!reduced" class="overlay" :class="{ 'overlay--missing': missing }">
     <RiveCanvas
       ref="art"
       :src="src"
@@ -98,7 +101,6 @@ onBeforeUnmount(() =>
       alignment="Center"
       auto-bind
       view-model="ViewmodelTransition"
-      debug-bindings
       @error="onMissing"
     />
   </div>

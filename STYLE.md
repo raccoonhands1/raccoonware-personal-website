@@ -95,10 +95,14 @@ annotated. They are **not** decoration draped over the content.
 - Slow, mechanical, looping. Tickers scroll linearly and forever; nothing
   eases, bounces or fades in on scroll.
 - The one exception is the hero's intro, which plays once on load. The cat's
-  entrance lives in the .riv (`Artboard` › `Timeline 1`): the cat pops in and
-  each bolt strikes out from its tip, its vertices fanning out on a stagger
-  (the same technique as `transition_bolt`). CSS never fades or moves the
-  canvas. Then the ruler settles, then the column slides in and its bands
+  entrance lives in the .riv (`Artboard` › `Timeline 1`): the cat slides in
+  from the right in a straight line (no scale, no rotation), then the bolt
+  groups slide in on later timings and strike out from their tips, vertices
+  fanning out on a stagger (the same technique as `transition_bolt`). CSS
+  never fades or moves the canvas.
+- The bolt wipe (`transition_bolt`) plays once when you scroll down out of
+  the hero — strike to full cover, then clear — and re-arms at the top. It
+  starts in an empty `idle` state; nothing plays on load. Then the ruler settles, then the column slides in and its bands
   flicker on.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
