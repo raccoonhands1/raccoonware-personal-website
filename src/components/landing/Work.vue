@@ -102,7 +102,6 @@ const ticker = [
   padding-top: 0.35em;
   font-size: clamp(0.5rem, 0.72vw, 0.7rem);
   letter-spacing: 0.1em;
-  opacity: 0.75;
 }
 
 .projects__body {

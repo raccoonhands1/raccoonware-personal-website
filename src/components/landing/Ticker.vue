@@ -42,12 +42,12 @@ const run = computed(() => `${line.value}  //////////////  `)
   align-items: center;
   gap: 0.75rem;
   padding: 0.3rem 0.6rem;
-  border-block: 1px solid var(--color-black);
+  border-block: 1px solid var(--page-ink);
   overflow: hidden;
   font-family: var(--font-mono);
   font-size: clamp(0.5rem, 0.72vw, 0.72rem);
   letter-spacing: 0.08em;
-  color: var(--color-black);
+  color: var(--page-ink);
 }
 
 .ticker__cap {
@@ -90,7 +90,7 @@ const run = computed(() => `${line.value}  //////////////  `)
   flex-direction: column;
   padding: 0.6rem 0.28rem;
   border-block: 0;
-  border-inline: 1px solid var(--color-black);
+  border-inline: 1px solid var(--page-ink);
   height: 100%;
   min-height: 0;
 }

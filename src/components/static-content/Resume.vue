@@ -1,412 +1,247 @@
-# App.vue
-<script setup>
-import { ref } from "vue";
+<script setup lang="ts">
+import PageShell from '../layout/PageShell.vue'
+import SiteBar from '../layout/SiteBar.vue'
+import { resume } from '../../data/resume'
 
-const sections = {
-    contact: {
-        name: "Clayton Cruse",
-        location: "Santa Clara, CA 95050",
-        phone: "(408) 335 8370",
-        email: "cmcruse15@gmail.com",
-    },
-    social: {
-        linkedin: "https://www.linkedin.com/in/clayton-cruse-2b02b823b/",
-        github: "https://github.com/raccoonhands1",
-    },
-    education: [
-        "Santa Clara High School graduate (4.2 GPA)",
-        "Student at De Anza College (3.76 GPA as of transfer date)",
-        "Senior at UC Santa Cruz",
-    ],
-    relevantCourses: [
-        "Data Structures and Algorithms",
-        "C++ Full Series",
-        "x86 Processor Assembly Language",
-        "RISC-V Architecture",
-        "Machine Learning Basics",
-        "Discrete Mathematics",
-    ],
-    technicalSkills: [
-        "C++",
-        "Javascript / Typescript",
-        "Python",
-        "OpenCV",
-        "Robotics and Design",
-        "Docker",
-        "ElectronJS",
-        "React, Vue, Svelte",
-        "Linux",
-    ],
-    experience: [
-        {
-            title: "VibeCut",
-            points: [
-                "VibeCut is a large-scale project developed with the help of 3 other individuals",
-                "Highlighted as a section in De Anza and Foothill newspapers",
-            ],
-        },
-        {
-            title: "Neurofocus",
-            points: [
-                "A neurotech project I developed as a part of a team. I worked on the software part of a hardware-software EEG focus tracker which implemented several ground-breaking signal analysis AI papers. The project isn't packaged yet, but is fully functional. This project is ongoing taken over by students at De Anza College",
-                "Highlighted as a section in De Anza and Foothill newspapers",
-            ],
-        },
-        {
-            title: "UCB Hackathon Project, NeuralNurse",
-            points: [
-                "With a team of 4, I helped develop NeuralNurse, a realtime face and object recognition device that's intended to help patients with dementia recognize faces and give context to who the face is associated with. The hardware includes a head mounted webcam, and rPI with a power supply that slips into the user's pocket. Considering we designed a fully functioning hardware device and software backend in just 9 hours, the project was majorly successful among judges and won 2nd place.",
-            ],
-        },
-        {
-            title: "Catchup",
-            points: [
-                "A platform which allows enterprises to share their research with peers and filter new papers by whichever subjects interest them or affect their startups or companies. Catchup! uses multiple AI agents in its backend to help the user tailor their own experience. https://trycatchup.vercel.app/ Prod is still in development.",
-                "Winner of the Groq and MultiOn awards at the Agents that Work 2.0 hackathon at CloudFlare.",
-            ],
-        },
-    ],
-    leadership: [
-        "Shortform Studio frontend lead -- ",
-        "A video editor for viral shortform content, built entirely in React with the capabilities of modern editors. I designed and built around 80% of the frontend with a team of 3 other individuals",
-    ],
-    achievements: [
-        "Berkeley Skydeck Pad 13 batch 20 alumnus",
-        "1st place award winner at Korea Investments & ESI hackathon (Pocket_dev) in SF",
-        "2nd place award winner at Berkeley Hackathon (NeuralNurse)",
-        "Hardware track hackathon award winner at SF Hacks 2024 (CleanMars)",
-        "Hackathon award winner at CloudFlare Hacks (Catchup)",
-        "Neurotech project highlight and sponsor at Foothill and De Anza College",
-        "UCSC UC Launch pitch competition winner",
-        "Professor's Personal Recommendation : Data Structures and Algorithms",
-    ],
-    interests: [
-        "medical technology and consumer medical products",
-        "mathematics",
-        "art",
-    ],
-};
-
-const activeExpTab = ref("neurofocus");
-const activeAchTab = ref("berkeley");
-const showMore = ref(false);
+const pad = (i: number) => String(i + 1).padStart(2, '0')
+const { contact } = resume
 </script>
 
 <template>
-    <div class="resume">
-        <div class="section-spacing"></div>
+  <PageShell>
+    <div class="page">
+      <SiteBar />
 
-        <!-- Header -->
-        <div class="cs-dialog header">
-            <div class="heading">
-                <div class="wrapper">
-                    <div class="icon"></div>
-                    <div class="text">{{ sections.contact.name }}</div>
-                </div>
-            </div>
-            <div class="content contact-info">
-                {{ sections.contact.location }} • {{ sections.contact.phone }} •
-                {{ sections.contact.email }}
-            </div>
-        </div>
+      <header class="head">
+        <h1>RESUME</h1>
+        <p class="head__meta">
+          <span>{{ contact.name }}</span>
+          <span>{{ contact.location }}</span>
+          <span>{{ contact.phone }}</span>
+          <a :href="`mailto:${contact.email}`">{{ contact.email }}</a>
+        </p>
+      </header>
 
-        <div class="section-spacing"></div>
-
-        <!-- Education Section -->
-        <div class="section">
-            <h2>Education</h2>
-            <hr class="cs-hr" />
+      <section class="band">
+        <h2><span>01</span> PROJECTS</h2>
+        <ol class="rows">
+          <li v-for="project in resume.experience" :key="project.title">
+            <h3>{{ project.title }}</h3>
             <ul>
-                <li v-for="(edu, index) in sections.education" :key="index">
-                    {{ edu }}
-                </li>
+              <li v-for="point in project.points" :key="point">{{ point }}</li>
             </ul>
-        </div>
+          </li>
+          <li>
+            <h3>{{ resume.leadership[0] }}</h3>
+            <ul>
+              <li v-for="point in resume.leadership.slice(1)" :key="point">{{ point }}</li>
+            </ul>
+          </li>
+        </ol>
+      </section>
 
-        <div class="section-spacing"></div>
+      <section class="band">
+        <h2><span>02</span> AWARDS</h2>
+        <ol class="list">
+          <li v-for="(award, i) in resume.achievements" :key="award">
+            <span class="list__index">{{ pad(i) }}</span>{{ award }}
+          </li>
+        </ol>
+      </section>
 
-        <!-- Skills Section -->
-        <div class="section">
-            <h2>Skills</h2>
-            <hr class="cs-hr" />
+      <div class="split">
+        <section class="band">
+          <h2><span>03</span> SKILLS</h2>
+          <div class="tags">
+            <span v-for="skill in resume.technicalSkills" :key="skill">{{ skill }}</span>
+          </div>
+        </section>
 
-            <h3>Technical</h3>
-            <div class="skills-grid">
-                <button
-                    v-for="skill in sections.technicalSkills"
-                    :key="skill"
-                    class="cs-btn"
-                >
-                    {{ skill }}
-                </button>
-            </div>
+        <section class="band">
+          <h2><span>04</span> COURSES</h2>
+          <ul class="list">
+            <li v-for="course in resume.relevantCourses" :key="course">{{ course }}</li>
+          </ul>
+        </section>
+      </div>
 
-            <h3>Relevant Courses</h3>
-            <div class="courses-list">
-                <div
-                    v-for="course in sections.relevantCourses"
-                    :key="course"
-                    class="cs-checkbox"
-                >
-                    <input
-                        type="checkbox"
-                        :id="course"
-                        checked="true"
-                        disabled
-                    />
-                    <label
-                        :for="course"
-                        class="cs-checkbox__label"
-                        :style="{ cursor: 'crosshair' }"
-                        >{{ course }}</label
-                    >
-                </div>
-            </div>
-        </div>
+      <div class="split">
+        <section class="band">
+          <h2><span>05</span> EDUCATION</h2>
+          <ul class="list">
+            <li v-for="edu in resume.education" :key="edu">{{ edu }}</li>
+          </ul>
+        </section>
 
-        <div class="section-spacing"></div>
-
-        <!-- Experience Section -->
-        <div class="section">
-            <h2>Projects</h2>
-            <hr class="cs-hr" />
-
-            <div class="cs-tabs">
-                <input
-                    type="radio"
-                    name="exp-tabs"
-                    class="radiotab"
-                    id="tab-neurofocus"
-                    v-model="activeExpTab"
-                    value="neurofocus"
-                />
-                <label for="tab-neurofocus" class="label">Neurofocus</label>
-                <div class="panel">
-                    <ul>
-                        <li
-                            v-for="(point, index) in sections.experience[0]
-                                .points"
-                            :key="index"
-                        >
-                            {{ point }}
-                        </li>
-                    </ul>
-                </div>
-
-                <input
-                    type="radio"
-                    name="exp-tabs"
-                    class="radiotab"
-                    id="tab-neural"
-                    v-model="activeExpTab"
-                    value="neural"
-                />
-                <label for="tab-neural" class="label">NeuralNurse</label>
-                <div class="panel">
-                    <ul>
-                        <li
-                            v-for="(point, index) in sections.experience[1]
-                                .points"
-                            :key="index"
-                        >
-                            {{ point }}
-                        </li>
-                    </ul>
-                </div>
-
-                <input
-                    type="radio"
-                    name="exp-tabs"
-                    class="radiotab"
-                    id="tab-catchup"
-                    v-model="activeExpTab"
-                    value="catchup"
-                />
-                <label for="tab-catchup" class="label">Catchup</label>
-                <div class="panel">
-                    <ul>
-                        <li
-                            v-for="(point, index) in sections.experience[2]
-                                .points"
-                            :key="index"
-                        >
-                            {{ point }}
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="section-spacing"></div>
-
-        <!-- Achievements Section -->
-        <div class="section">
-            <h2>Achievements</h2>
-            <hr class="cs-hr" />
-
-            <div class="achievement-list">
-                <ul>
-                    <li
-                        v-for="achievement in sections.achievements"
-                        :key="achievement"
-                    >
-                        {{ achievement }}
-                    </li>
-                </ul>
-            </div>
-        </div>
-
-        <div class="section-spacing"></div>
-
-        <!-- More Button -->
-        <div class="section">
-            <button class="cs-btn" @click="showMore = !showMore">
-                {{ showMore ? "Less Info" : "More Info" }}
-            </button>
-
-            <div v-if="showMore" class="more-content">
-                <div class="subsection">
-                    <h3>Leadership Experience</h3>
-                    <p>{{ sections.leadership.join(" ") }}</p>
-                </div>
-
-                <div class="subsection">
-                    <h3>Other Interests</h3>
-                    <ul>
-                        <li
-                            v-for="interest in sections.interests"
-                            :key="interest"
-                        >
-                            {{ interest }}
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="section-spacing"></div>
-
-        <!-- Footer -->
-        <div class="footer">
-            <a :href="sections.social.linkedin" target="_blank" class="cs-btn">
-                LinkedIn
-            </a>
-            <a :href="sections.social.github" target="_blank" class="cs-btn">
-                GitHub
-            </a>
-        </div>
+        <section class="band">
+          <h2><span>06</span> INTERESTS</h2>
+          <ul class="list">
+            <li v-for="interest in resume.interests" :key="interest">{{ interest }}</li>
+          </ul>
+        </section>
+      </div>
     </div>
+  </PageShell>
 </template>
 
 <style scoped>
-.resume {
-    max-width: 1000px;
-    margin: 2rem auto;
-    padding: 1rem;
+.page {
+  font-family: var(--font-mono);
+  color: var(--page-ink);
 }
 
-.header {
-    position: relative;
-    margin-bottom: 2rem;
+/* ---------- head ---------- */
+
+.head {
+  padding: clamp(1rem, 4vh, 2.5rem) clamp(0.85rem, 2vw, 1.6rem) clamp(0.8rem, 2vh, 1.4rem);
+  border-bottom: 1px solid var(--page-ink);
 }
 
-.section {
-    margin-bottom: 2rem;
+.head h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 9vw, 8rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  color: var(--page-ink-strong);
 }
 
-h2 {
-    color: var(--accent);
-    margin-bottom: 0.5rem;
+.head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem clamp(1rem, 3vw, 2.5rem);
+  margin: 1rem 0 0;
+  font-size: clamp(0.55rem, 0.8vw, 0.72rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-h3 {
-    margin: 1.5rem 0 1rem;
-    color: var(--accent);
+.head__meta a {
+  color: inherit;
+  border-bottom: 1px solid var(--page-ink);
 }
 
-.cs-hr {
-    margin: 0.5rem 0 1.5rem;
+/* ---------- bands ---------- */
+
+.band {
+  border-bottom: 1px solid var(--page-ink);
+  min-width: 0;
 }
 
-.skills-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 1rem;
-    margin: 1rem 0;
-}
-.courses-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 1rem;
-    margin: 1rem auto;
-    max-width: 50%;
-}
-
-.more-content {
-    margin-top: 1rem;
-    padding: 1rem;
-    background: var(--secondary-bg);
-    border: 1px solid var(--border-light);
+.band h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0;
+  padding: clamp(0.6rem, 1.6vh, 1rem) clamp(0.85rem, 2vw, 1.6rem);
+  border-bottom: 1px solid var(--page-ink);
+  font-size: clamp(1rem, 2.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  color: var(--page-ink-strong);
 }
 
-.subsection {
-    margin-bottom: 1.5rem;
+.band h2 span {
+  font-size: clamp(0.5rem, 0.7vw, 0.7rem);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--page-ink);
 }
 
-.subsection:last-child {
-    margin-bottom: 0;
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 
-.footer {
-    display: flex;
-    justify-content: center;
-    gap: 2rem;
-    margin-top: 3rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-light);
+.split > .band + .band {
+  border-left: 1px solid var(--page-ink);
 }
 
-.section-spacing {
-    height: 32px;
-    width: 100%;
-    display: block;
+/* ---------- project rows ---------- */
+
+.rows,
+.rows ul,
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-ul {
-    list-style-type: none;
-    padding-left: 1.5rem;
+.rows > li {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.32fr) 1fr;
+  gap: clamp(0.75rem, 2.5vw, 2.5rem);
+  padding: clamp(0.75rem, 2vh, 1.3rem) clamp(0.85rem, 2vw, 1.6rem);
 }
 
-ul li {
-    margin-bottom: 0.5rem;
-    position: relative;
+.rows > li + li {
+  border-top: 1px solid var(--page-ink);
 }
 
-ul li::before {
-    content: ">";
-    position: absolute;
-    left: -1.5rem;
-    color: var(--accent);
+.rows h3 {
+  margin: 0;
+  font-size: clamp(0.9rem, 1.6vw, 1.3rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
 }
 
-/* cs-btn styles reset to remove rounded corners and purple glow */
-.cs-btn {
-    border-radius: 0;
-    transition: none;
+.rows ul li {
+  max-width: 72ch;
+  font-size: clamp(0.62rem, 0.9vw, 0.82rem);
+  line-height: 1.7;
 }
 
-.cs-btn:hover {
-    box-shadow: none;
+.rows ul li + li {
+  margin-top: 0.5rem;
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .skills-grid {
-        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    }
+/* ---------- plain lists ---------- */
 
-    .courses-list {
-        grid-template-columns: 1fr;
-    }
+.list li {
+  display: flex;
+  gap: 1rem;
+  padding: 0.45rem clamp(0.85rem, 2vw, 1.6rem);
+  font-size: clamp(0.6rem, 0.85vw, 0.8rem);
+  line-height: 1.5;
+}
+
+.list li + li {
+  border-top: 1px solid var(--page-ink);
+}
+
+.list__index {
+  flex: none;
+  font-size: 0.85em;
+  letter-spacing: 0.1em;
+  padding-top: 0.1em;
+}
+
+/* ---------- tags ---------- */
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: clamp(0.75rem, 2vh, 1.2rem) clamp(0.85rem, 2vw, 1.6rem);
+}
+
+.tags span {
+  border: 1px solid var(--page-ink);
+  padding: 0.25rem 0.6rem;
+  font-size: clamp(0.5rem, 0.72vw, 0.68rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+  .split,
+  .rows > li {
+    grid-template-columns: 1fr;
+  }
+
+  .split > .band + .band {
+    border-left: 0;
+  }
 }
 </style>

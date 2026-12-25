@@ -70,8 +70,8 @@ annotated. They are **not** decoration draped over the content.
 ## 4. Layout
 
 - **Two columns, not full-bleed bands.** A ruler strip on the outside edge,
-  then a content column of stacked bands (bar → ticker → status → name →
-  statement → chips → tagline → ticker) each divided by a hairline, then the
+  then a content column of stacked bands (bar → ticker → name → statement →
+  tagline) each divided by a hairline, then the
   artwork owning the entire opposite side, floor to ceiling.
 - Display type sits **inside the content column**, sized to that column. Do not
   run a wordmark across the full width underneath the artwork — the art gets an
@@ -94,6 +94,9 @@ annotated. They are **not** decoration draped over the content.
 
 - Slow, mechanical, looping. Tickers scroll linearly and forever; nothing
   eases, bounces or fades in on scroll.
+- The one exception is the hero's intro, which plays once on load: the cat
+  slides in from the right edge as it fades up, then the ruler settles, then
+  the column slides in and its bands flicker on.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
@@ -105,15 +108,26 @@ Dry, technical, slightly deadpan. The status readout is the voice:
 ```
 BOOTING PORTFOLIO…
 STACK: LOADED
-PEN: STILL WET
 CAT: FOLLOWING CURSOR
 ```
 
-It should sell both halves of the job — full-stack developer *and* illustrator —
-without ever using the word "passionate". Do not invent facts about
+It sells one thing: a software engineer. The cat is the site's mascot and
+its one loud piece of art, not a second career — don't frame the owner as an
+illustrator. Never use the word "passionate". Do not invent facts about
 availability, location, or clients.
 
-## 7. Checklist before shipping a new section
+## 7. Every page
+
+- Every route except `/space` renders inside `PageShell`
+  (`src/components/layout/`): the black outer border, the red field, and the
+  brand cursor. The border around the whole page is non-negotiable.
+- Every page starts with `SiteBar`: the site's own pages in one cell (bold,
+  2px underline on the active page) and external profiles in a quieter cell
+  marked `↗`. Never style the two alike.
+- No third-party UI skins. Pages are built from the same bands and rules as
+  the landing.
+
+## 8. Checklist before shipping a new section
 
 - [ ] Only `--color-red`, `--color-black`, `--color-white` appear.
 - [ ] Every rule is `1px` and separates something.
@@ -125,7 +139,7 @@ availability, location, or clients.
 
 ---
 
-## 8. The cursor
+## 9. The cursor
 
 The pointer is part of the brand, not a Rive asset. It lives in
 `src/components/landing/CustomCursor.vue` and follows the same two rules as the

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import RiveCanvas from '../rive/RiveCanvas.vue'
+import SiteBar from '../layout/SiteBar.vue'
 import Ticker from './Ticker.vue'
-import { resume } from '../../data/resume'
 
 // Intro runs as a chain: the cat resolves, then the ruler spins its ticks
 // down to rest, then the panel slides in and its contents flicker up — the
@@ -43,41 +43,19 @@ onBeforeUnmount(() => timers.forEach(window.clearTimeout))
 /** Whatever you're building right now — swap this one line to update the bar. */
 const currentProject = 'Ascent : Fitness Battles'
 
-/** The capability chips under the statement — edit freely. */
-const chips = [
-  'C++ / RISC-V',
-  'EMBEDDED',
-  'COMPUTER VISION',
-  'FULL-STACK',
-  'ILLUSTRATION',
-]
-
-/** Pulled from resume.ts so there is one source of truth for the handles. */
-const links = [
-  { label: 'LINKEDIN', href: resume.social.linkedin },
-  { label: 'GITHUB', href: resume.social.github },
-  { label: 'INSTAGRAM', href: resume.social.instagram },
-  { label: 'TWITTER', href: resume.social.twitter },
-]
-
+// Three separate claims, so the indices mean something.
 const statement = [
-  { index: '01', text: 'ANYONE CAN' },
-  { index: '02', text: 'START A NEW BUILD.' },
-  { index: '03', text: 'I SHIP THEM.' },
+  { index: '01', text: 'READ THE SPEC.' },
+  { index: '02', text: 'WRITE THE CODE.' },
+  { index: '03', text: 'SHIP IT.' },
 ]
 
-const topTicker = [
-  '00100100111000000011110',
+const ticker = [
+  'SOFTWARE ENGINEER',
+  '0110111110',
   'TYPESCRIPT · VUE · THREE · RIVE',
-  '01101111100000',
-  'POSTGRES · NODE · WEBGL',
-]
-
-const bottomTicker = [
-  '11010001111010111111',
-  'DESIGN → CODE → SHIP',
-  '01111101000001100000',
-  'ILLUSTRATION · INTERFACE · SYSTEMS',
+  '1101000111',
+  'C++ · PYTHON · OPENCV · LINUX',
 ]
 </script>
 
@@ -93,33 +71,14 @@ const bottomTicker = [
     </div>
 
     <div class="col">
-      <header class="col__bar">
-        <nav class="nav">
-          <RouterLink to="/resume">RESUME</RouterLink>
-          <RouterLink to="/blog">BLOG</RouterLink>
-          <RouterLink to="/space">SPACE</RouterLink>
-        </nav>
-      </header>
+      <SiteBar />
 
-      <Ticker :items="topTicker" :duration="38" />
+      <Ticker :items="ticker" :duration="44" />
 
       <h1 class="name">
         <span>CLAYTON</span>
         <span>CRUSE</span>
       </h1>
-
-      <div class="col__links">
-        <a
-          v-for="link in links"
-          :key="link.href"
-          :href="link.href"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span>{{ link.label }}</span>
-          <span class="col__links-arrow" aria-hidden="true">↗</span>
-        </a>
-      </div>
 
       <ol class="statement">
         <li v-for="line in statement" :key="line.index">
@@ -129,16 +88,10 @@ const bottomTicker = [
         </li>
       </ol>
 
-      <div class="col__chips">
-        <span v-for="chip in chips" :key="chip">{{ chip }}</span>
-      </div>
-
       <div class="col__say">
-        <p>Full-stack developer &amp; illustrator.</p>
+        <p>Software engineer.</p>
         <p>Currently building <span class="arrow">→</span> <b>{{ currentProject }}</b></p>
       </div>
-
-      <Ticker :items="bottomTicker" :duration="52" reverse />
     </div>
 
     <!-- The cat owns the whole right-hand side, top to bottom. -->
@@ -332,66 +285,6 @@ const bottomTicker = [
   flex: 0 0 auto;
 }
 
-.col__bar {
-  display: flex;
-  align-items: stretch;
-  border-bottom: 1px solid var(--page-ink);
-}
-
-.nav {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: clamp(1.25rem, 4vw, 3.5rem);
-  padding: 0.75rem clamp(0.85rem, 2vw, 1.6rem);
-  flex-wrap: wrap;
-}
-
-.nav a {
-  color: var(--page-ink);
-  font-size: clamp(0.58rem, min(0.95vw, 1.6vh), 0.9rem);
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-decoration: none;
-  padding-bottom: 2px;
-  border-bottom: 2px solid transparent;
-}
-
-.nav a:hover,
-.nav a:focus-visible {
-  color: var(--page-ink);
-  border-bottom-color: var(--page-ink);
-}
-
-.col__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 clamp(1.25rem, 4vw, 3rem);
-  padding: clamp(0.5rem, 1.4vh, 0.9rem) clamp(0.85rem, 2vw, 1.6rem);
-  font-size: clamp(0.5rem, min(0.72vw, 1.3vh), 0.7rem);
-  letter-spacing: 0.18em;
-  line-height: 1.7;
-  border-bottom: 1px solid var(--page-ink);
-}
-
-.col__links a {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.45em;
-  color: var(--page-ink);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-}
-
-.col__links a:hover,
-.col__links a:focus-visible {
-  border-bottom-color: var(--page-ink);
-}
-
-.col__links-arrow {
-  font-size: 0.9em;
-}
-
 /* ---------- name ---------- */
 
 .name {
@@ -428,7 +321,6 @@ const bottomTicker = [
   flex: none;
   font-size: clamp(0.5rem, min(0.7vw, 1.2vh), 0.7rem);
   letter-spacing: 0.1em;
-  opacity: 0.75;
 }
 
 /* The short dash that ties the index to its line. */
@@ -447,22 +339,7 @@ const bottomTicker = [
   white-space: nowrap;
 }
 
-/* ---------- chips + tagline ---------- */
-
-.col__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  padding: clamp(0.5rem, 1.4vh, 0.9rem) clamp(0.85rem, 2vw, 1.6rem);
-  border-bottom: 1px solid var(--page-ink);
-}
-
-.col__chips span {
-  border: 1px solid var(--page-ink);
-  padding: 0.22rem 0.55rem;
-  font-size: clamp(0.48rem, min(0.68vw, 1.2vh), 0.68rem);
-  letter-spacing: 0.18em;
-}
+/* ---------- tagline ---------- */
 
 .col__say {
   /* The one block that grows, so the rails stay pinned to the bottom. */
@@ -470,7 +347,7 @@ const bottomTicker = [
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 0.3rem;
   padding: clamp(0.5rem, 1.4vh, 0.9rem) clamp(0.85rem, 2vw, 1.6rem);
   font-size: clamp(0.58rem, min(0.95vw, 1.6vh), 0.92rem);
@@ -518,10 +395,6 @@ const bottomTicker = [
   }
 
   .ruler {
-    display: none;
-  }
-
-  .col__chips {
     display: none;
   }
 

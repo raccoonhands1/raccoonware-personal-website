@@ -39,9 +39,8 @@ body {
     background-color: var(--color-red);
 }
 
-/* cs16.css (loaded in index.html for the /resume skin) restyles every
-   scrollbar olive green and 18px wide. Hide it on the landing — the page
-   still scrolls, it just has no visible bar to break the frame. */
+/* Every PageShell route hides the native scrollbar — the page still
+   scrolls, it just has no visible bar to break the black frame. */
 html.landing-page {
     overflow-x: hidden;
     scrollbar-width: none;
