@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { resume } from '../../data/resume'
+import SocialIcon from './SocialIcon.vue'
 
 // One bar for every page, so moving between routes never feels like leaving
 // the site. Two cells: the site's own pages (loud) and external profiles
@@ -17,11 +18,11 @@ const pages = [
 ]
 
 const links = [
-  { label: 'GITHUB', href: resume.social.github },
-  { label: 'LINKEDIN', href: resume.social.linkedin },
-  { label: 'INSTAGRAM', href: resume.social.instagram },
-  { label: 'TWITTER', href: resume.social.twitter },
-]
+  { label: 'GitHub', icon: 'github', href: resume.social.github },
+  { label: 'LinkedIn', icon: 'linkedin', href: resume.social.linkedin },
+  { label: 'Instagram', icon: 'instagram', href: resume.social.instagram },
+  { label: 'Twitter', icon: 'twitter', href: resume.social.twitter },
+] as const
 </script>
 
 <template>
@@ -41,7 +42,9 @@ const links = [
         :href="link.href"
         target="_blank"
         rel="noreferrer"
-      >{{ link.label }}<span aria-hidden="true"> ↗</span></a>
+        :aria-label="link.label"
+        :title="link.label"
+      ><SocialIcon :name="link.icon" /></a>
     </nav>
   </header>
 </template>
@@ -101,8 +104,7 @@ const links = [
   flex-wrap: wrap;
   gap: 0.2rem clamp(0.8rem, 1.6vw, 1.6rem);
   border-left: 1px solid var(--page-ink);
-  font-size: clamp(0.45rem, min(0.6vw, 1.1vh), 0.6rem);
-  letter-spacing: 0.16em;
+  font-size: clamp(0.85rem, min(1.1vw, 2vh), 1.1rem);
 }
 
 .bar__links a:hover,

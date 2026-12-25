@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import RiveCanvas from '../rive/RiveCanvas.vue'
 import { resume } from '../../data/resume'
+import SocialIcon from '../layout/SocialIcon.vue'
 
 // The closing band mirrors the hero: copy in a ruled column on one side, the
 // art (the cat's tail, swaying — `footer` › `sway` in the .riv) on the other.
 const links = [
-  { label: 'GITHUB', href: resume.social.github },
-  { label: 'LINKEDIN', href: resume.social.linkedin },
-  { label: 'INSTAGRAM', href: resume.social.instagram },
-  { label: 'TWITTER', href: resume.social.twitter },
-]
+  { label: 'GitHub', icon: 'github', href: resume.social.github },
+  { label: 'LinkedIn', icon: 'linkedin', href: resume.social.linkedin },
+  { label: 'Instagram', icon: 'instagram', href: resume.social.instagram },
+  { label: 'Twitter', icon: 'twitter', href: resume.social.twitter },
+] as const
 
 const year = new Date().getFullYear()
 
@@ -36,9 +37,8 @@ function toTop() {
 
       <ul class="footer__links">
         <li v-for="link in links" :key="link.href">
-          <a :href="link.href" target="_blank" rel="noreferrer">
-            <span>{{ link.label }}</span>
-            <span aria-hidden="true">↗</span>
+          <a :href="link.href" target="_blank" rel="noreferrer" :aria-label="link.label" :title="link.label">
+            <SocialIcon :name="link.icon" />
           </a>
         </li>
       </ul>
@@ -141,26 +141,33 @@ function toTop() {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.footer__links a {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: clamp(0.55rem, 1.6vh, 0.9rem) clamp(0.85rem, 2vw, 1.6rem);
   border-bottom: 1px solid var(--page-ink);
-  color: var(--page-ink);
-  text-decoration: none;
-  font-size: clamp(0.8rem, 1.5vw, 1.2rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
 }
 
-/* Hover inverts the row — flat, no fades. */
+.footer__links li {
+  flex: 1;
+}
+
+.footer__links li + li {
+  border-left: 1px solid var(--page-ink);
+}
+
+/* one icon per cell */
+.footer__links a {
+  display: grid;
+  place-items: center;
+  padding: clamp(0.8rem, 2.2vh, 1.3rem) 0;
+  color: var(--page-ink);
+  font-size: clamp(1.3rem, 2vw, 1.8rem);
+}
+
+/* Hover inverts the cell — flat, no fades. */
 .footer__links a:hover,
 .footer__links a:focus-visible {
   background: var(--page-ink);
   color: var(--page-bg);
+  --knock: var(--page-ink);
 }
 
 /* ---------- bottom rail ---------- */

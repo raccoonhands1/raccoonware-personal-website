@@ -136,9 +136,10 @@ annotated. They are **not** decoration draped over the content.
   permanently dark (`.dark-zone`), and the page cuts hard from the primary
   colour to black where the hero ends.
 - Awards and honors come first in the dark page (`Awards.vue`), then
-  Selected Work. One long yarn strand winds wildly through the section,
-  curving every which way and crossing back over itself, and ends up looking
-  like a web; the winged plaques (monochrome, uniform: bordered plaque, number
+  Selected Work. One long yarn strand makes long sweeping passes across the
+  section — left to right, right to left, left to right — each crossing the
+  one before (turning around just off-screen), then a last stretch curls up
+  along the bottom and stops, so it ends up looking like a web; the winged plaques (monochrome, uniform: bordered plaque, number
   medallion, ribbon label, four-feather wings) sit in its openings, on top of
   it. Bigger wins get bigger plaques: large for 1st/2nd place and SkyDeck,
   medium for hackathon wins, small for the rest. When the section first comes
@@ -171,8 +172,9 @@ availability, location, or clients.
   (`src/components/layout/`): the black outer border, the red field, and the
   brand cursor. The border around the whole page is non-negotiable.
 - Every page starts with `SiteBar`: the site's own pages in one cell (bold,
-  2px underline on the active page) and external profiles in a quieter cell
-  marked `↗`. Never style the two alike.
+  2px underline on the active page) and external profiles as monochrome
+  icons (`SocialIcon`) in a separate cell. The footer repeats the icons as
+  a row of cells.
 - No third-party UI skins. Pages are built from the same bands and rules as
   the landing.
 

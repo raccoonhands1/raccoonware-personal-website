@@ -2,9 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { resume } from '../../data/resume'
 
-// Awards and honors on a yarn web. One long strand winds wildly through the
-// section, curving every which way and crossing back over itself, and the
-// winged plaques sit in the openings, on top of it. The bigger wins get
+// Awards and honors on a yarn web. One long strand makes long sweeping
+// passes across the section — left to right, back right to left, left to
+// right again — each pass crossing the one before (it turns around just
+// off-screen), then a last stretch along the bottom curls up and stops. The
+// winged plaques sit in the openings between the passes, on top of it. The bigger wins get
 // bigger plaques. When the section first comes into view, a yarn ball rolls
 // the whole route once, laying the web behind it; each plaque pops in as the
 // ball passes it, and the ball eases out and rests at the end of the strand.
@@ -48,9 +50,9 @@ function sizeOf(text: string): Size {
 
 /** Openings in the web (centre x, y as fractions of the section), by size. */
 const SLOTS: Record<Size, [number, number][]> = {
-  l: [[0.3, 0.2], [0.74, 0.3], [0.47, 0.57]],
-  m: [[0.14, 0.6], [0.84, 0.65], [0.65, 0.87], [0.12, 0.25]],
-  s: [[0.25, 0.89], [0.89, 0.92], [0.9, 0.05], [0.53, 0.07]],
+  l: [[0.19, 0.28], [0.55, 0.36], [0.76, 0.1]],
+  m: [[0.86, 0.58], [0.12, 0.6], [0.47, 0.83], [0.3, 0.08]],
+  s: [[0.22, 0.86], [0.9, 0.93], [0.68, 0.62], [0.05, 0.08]],
 }
 
 const placed = computed(() => {
@@ -66,18 +68,26 @@ const placed = computed(() => {
 })
 const extraRows = computed(() => Math.max(0, ...placed.value.map((p) => Math.ceil((p.y - 1) / 0.2))))
 
-/** The strand's route through the section (fractions), crossing itself. */
+/** The strand's route (fractions of the section). Points past 0 or 1 are
+ *  off-screen turnarounds; the section clips them. */
 const ROUTE: [number, number][] = [
-  [-0.04, 0.1], [0.1, 0.04], [0.2, 0.4], [0.04, 0.48], [0.31, 0.43], [0.52, 0.09],
-  [0.6, 0.42], [0.96, 0.14], [0.92, 0.48], [0.56, 0.64], [0.35, 0.3], [0.62, 0.22],
-  [0.98, 0.4], [0.72, 0.52], [0.2, 0.74], [0.04, 0.88], [0.44, 0.97], [0.6, 0.72],
-  [0.98, 0.78], [0.76, 0.98], [0.42, 0.78], [0.08, 0.7], [0.36, 0.62], [0.5, 0.78],
+  // pass 1: top left, sweeping down to the right
+  [-0.1, 0.0], [0.25, 0.09], [0.55, 0.19], [0.85, 0.27], [1.08, 0.3],
+  [1.16, 0.26], [1.08, 0.22],
+  // pass 2: right to left, down, crossing pass 1 near the right
+  [0.8, 0.33], [0.5, 0.52], [0.2, 0.7], [-0.08, 0.84],
+  [-0.17, 0.66], [-0.08, 0.38],
+  // pass 3: left to right, down, crossing pass 2 in the middle
+  [0.02, 0.37], [0.22, 0.47], [0.5, 0.56], [0.78, 0.7], [1.08, 0.9],
+  [1.12, 1.08], [0.5, 1.12], [-0.08, 0.95],
+  // last stretch: along the bottom, curling up, stopping short
+  [0.2, 0.985], [0.45, 1.0], [0.63, 0.96], [0.76, 0.87], [0.79, 0.83],
 ]
 
 const root = ref<HTMLElement | null>(null)
 const strand = ref<SVGPathElement | null>(null)
 const size = ref({ w: 1000, h: 700 })
-const BALL_R = 40
+const BALL_R = 50
 
 /** Catmull-Rom through the route, with a little unevenness, as cubic Béziers. */
 const d = computed(() => {
@@ -271,6 +281,7 @@ onBeforeUnmount(() => {
 
 .web {
   position: relative;
+  overflow: hidden;        /* the strand turns around off-screen */
 }
 
 .web__strand,
