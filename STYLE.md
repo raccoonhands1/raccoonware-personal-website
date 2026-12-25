@@ -108,7 +108,10 @@ annotated. They are **not** decoration draped over the content.
   sparkles breathe slowly, and every other star is a sparkle — a glint that
   flashes tall, then wide, then settles, drifts with one shimmer, then
   swells and collapses as it spins out — spread round the whole piece, on
-  staggered timings that start once the cat has landed. Star paths are
+  staggered timings that start once the cat has landed.
+  The same layer twitches the ears now and then (re-pivoted to their bases)
+  and makes a bolt crackle every few seconds — a ragged flicker with a few
+  px of jitter. Star paths are
   recentred so they pivot on their own centre. CSS never fades or moves the
   canvas.
 - The cat's face follows the cursor anywhere on the page: the .riv's hit
