@@ -4,13 +4,15 @@ import RiveCanvas from '../rive/RiveCanvas.vue'
 
 // The scroll transition into the dark page.
 //
-// `transition_bolt` › `in` strikes a black bolt across until it covers the
-// screen (full cover by frame 50 of 60). It isn't played: its time is set
-// from how far you've scrolled out of the hero, so it runs forward and
-// backward with your scrolling. Once the bolt fully covers the screen the
-// page flips to its dark theme (`.landing.is-dark`) underneath and the
-// overlay steps aside, so you land on a dark page; scrolling back up
-// reverses it. No state machine runs here — its idle state would overwrite
+// `transition_bolt` › `in` strikes a bolt across until it covers the screen
+// (full cover by frame 50 of 60). It isn't played: its time is set from how
+// far you've scrolled out of the hero, so it runs forward and backward with
+// your scrolling. The bolt is drawn in the page red and composited with
+// `mix-blend-mode: difference`, so wherever it reaches, the page underneath
+// shows inverted — red over red is black, red over black is red — and the
+// dark page spreads with the strike. At full cover the real dark theme
+// (`.landing.is-dark`) takes over and the overlay steps aside; scrolling
+// back up reverses it. No state machine runs here — its idle state would overwrite
 // the scrubbed frames every tick.
 const props = withDefaults(defineProps<{
   src?: string
@@ -113,6 +115,8 @@ onBeforeUnmount(() => {
   z-index: 50;
   pointer-events: none;
   visibility: hidden;
+  /* The red bolt inverts what's under it (see above). */
+  mix-blend-mode: difference;
 }
 
 .overlay--on {

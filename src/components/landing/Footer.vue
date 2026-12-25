@@ -45,7 +45,7 @@ function toTop() {
 
       <div class="footer__rail">
         <span>© {{ year }} CLAYTON CRUSE</span>
-        <span>VUE · RIVE · THREE</span>
+        <span>BUILT WITH VUE · RIVE · THREE</span>
         <button type="button" @click="toTop">BACK TO TOP ↑</button>
       </div>
     </div>

@@ -118,7 +118,7 @@ annotated. They are **not** decoration draped over the content.
   bolt it sits, so the bolt never thins (area stays within a few %). Tips
   are anchored; the big white bolt is pinned at both ends. It has to
   be on Layer 1 because the intro owns those vertices.
-- The twinkle layer also breathes the cat (head ~2px, body ~1px, 4 breaths
+- The twinkle layer also breathes the cat (head ~6px, body ~2.5px, 4 breaths
   per loop).
 - Scroll depth: `depth` is a linear animation outside the state machine.
   The hero scrubs it 0–1s with its scroll progress (`RiveCanvas.scrub`).
@@ -134,10 +134,12 @@ annotated. They are **not** decoration draped over the content.
   travelling down the bone chain to the tip.
 - The scroll transition into the dark page (`TransitionOverlay`) is
   scrubbed, not played: `transition_bolt` › `in` follows how far you've
-  scrolled out of the hero (from 25% to 80% of a screen), the black bolt
-  striking across until it covers the screen. At full cover the page flips
-  to `.is-dark` underneath and the overlay steps aside; scrolling back up
-  reverses it. The theme flip has no CSS transition (it would flash).
+  scrolled out of the hero (from 25% to 80% of a screen). The bolt is drawn
+  in the page red with `mix-blend-mode: difference`, so wherever it strikes
+  the page shows inverted (red↔black) and the dark page spreads with it. At
+  full cover the real `.is-dark` theme takes over and the overlay steps
+  aside; scrolling back up reverses it. The theme flip has no CSS
+  transition (it would flash).
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
