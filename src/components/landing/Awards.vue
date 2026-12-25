@@ -125,7 +125,8 @@ const pace = (t: number) =>
 function measure() {
   if (!root.value) return
   const w = root.value.clientWidth
-  size.value = { w, h: Math.round(w / 1.45) }
+  // taller than wide-ish: room to breathe between the passes
+  size.value = { w, h: Math.round(w * 1.02) }
   nextTick(() => {
     const path = strand.value
     if (!path) return
