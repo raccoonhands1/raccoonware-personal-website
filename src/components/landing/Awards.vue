@@ -18,6 +18,20 @@ awards.forEach((text, n) => {
   lines[lines.length - 1].push({ text, n })
 })
 
+/** Plaque titles: the resume's award sentences, cut right down (the ribbon
+ *  carries the placing). Anything not listed shows its full text. */
+const SHORT: Record<string, string> = {
+  'Berkeley Skydeck Pad 13 batch 20 alumnus': 'Berkeley SkyDeck Pad 13 Alumnus',
+  '1st place award winner at Korea Investments & ESI hackathon (Pocket_dev) in SF': 'Korea Investments & ESI Hackathon in SF',
+  '2nd place award winner at Berkeley Hackathon (NeuralNurse)': 'Berkeley Hackathon for NeuralNurse',
+  'Hardware track hackathon award winner at SF Hacks 2024 (CleanMars)': 'SF Hacks 2024 Hardware Track for CleanMars',
+  'Hackathon award winner at CloudFlare Hacks (Catchup)': 'Cloudflare Hacks for Catchup',
+  'Neurotech project highlight and sponsor at Foothill and De Anza College': 'Neurotech Highlight at Foothill and De Anza',
+  'UCSC UC Launch pitch competition winner': 'UCSC UC Launch Pitch Competition',
+  "Professor's Personal Recommendation : Data Structures and Algorithms": "Professor's Recommendation in Data Structures",
+}
+const short = (text: string) => SHORT[text] ?? text
+
 /** A short ribbon label taken from the award's own wording. */
 function label(text: string) {
   const t = text.toLowerCase()
@@ -30,7 +44,7 @@ function label(text: string) {
   return 'AWARD'
 }
 
-const ROW_H = 250                // each line; the ball spans it
+const ROW_H = 200                // each line; the ball spans it
 
 const rows = ref<HTMLElement[]>([])
 const progress = ref<number[]>(lines.map(() => 0))
@@ -170,7 +184,6 @@ onBeforeUnmount(() => {
   <section class="awards">
     <header class="awards__head">
       <h2>AWARDS</h2>
-      <span class="awards__count">{{ awards.length }} ON RECORD</span>
     </header>
 
     <ol class="awards__list">
@@ -191,7 +204,7 @@ onBeforeUnmount(() => {
             </svg>
             <div class="plaque__body">
               <span class="plaque__num">{{ String(item.n + 1).padStart(2, '0') }}</span>
-              <p class="plaque__text">{{ item.text }}</p>
+              <p class="plaque__text">{{ short(item.text) }}</p>
               <span class="plaque__ribbon">{{ label(item.text) }}</span>
             </div>
             <svg class="plaque__wing plaque__wing--r" viewBox="0 0 120 130" aria-hidden="true">
@@ -251,7 +264,6 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 1rem;
   padding: clamp(0.9rem, 2.5vh, 1.6rem) clamp(0.85rem, 2vw, 1.6rem);
-  border-bottom: 1px solid var(--page-ink);
 }
 
 .awards__head h2 {
@@ -260,11 +272,6 @@ onBeforeUnmount(() => {
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--page-ink-strong);
-}
-
-.awards__count {
-  font-size: clamp(0.5rem, 0.72vw, 0.7rem);
-  letter-spacing: 0.2em;
 }
 
 .awards__list {
@@ -298,7 +305,7 @@ onBeforeUnmount(() => {
 
 .plaque__wing {
   flex: none;
-  width: clamp(48px, 6vw, 92px);
+  width: clamp(38px, 4.4vw, 66px);
   height: auto;
   margin-right: -10px;            /* tuck the wing roots under the plaque */
   align-self: flex-start;
@@ -322,11 +329,11 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  width: clamp(190px, 24vw, 330px);
-  height: 160px;
+  width: clamp(140px, 15vw, 220px);
+  height: 118px;
   display: grid;
   place-items: center;
-  padding: 1.6rem 1.1rem 1.9rem;
+  padding: 1.3rem 0.9rem 1.5rem;
   background: var(--page-bg);
   border: 3px solid var(--color-red);
   outline: 1px solid var(--color-red);
@@ -353,9 +360,10 @@ onBeforeUnmount(() => {
 
 .plaque__text {
   margin: 0;
-  font-size: clamp(0.62rem, 0.95vw, 0.86rem);
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: clamp(0.7rem, 1.05vw, 0.95rem);
+  font-weight: 800;
+  line-height: 1.25;
+  text-transform: uppercase;
   letter-spacing: -0.01em;
   color: var(--color-red);
 }
