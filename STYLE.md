@@ -132,10 +132,12 @@ annotated. They are **not** decoration draped over the content.
   distorting.
 - The footer's tail (`footer` › `sway`) swings slowly on a loop, the motion
   travelling down the bone chain to the tip.
-- The bolt wipe (`transition_bolt`) plays once when you scroll down out of
-  the hero — strike to full cover, then clear — and re-arms at the top. It
-  starts in an empty `idle` state; nothing plays on load. Then the ruler settles, then the column slides in and its bands
-  flicker on.
+- The scroll transition into the dark page (`TransitionOverlay`) is
+  scrubbed, not played: `transition_bolt` › `in` follows how far you've
+  scrolled out of the hero (from 25% to 80% of a screen), the black bolt
+  striking across until it covers the screen. At full cover the page flips
+  to `.is-dark` underneath and the overlay steps aside; scrolling back up
+  reverses it. The theme flip has no CSS transition (it would flash).
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.

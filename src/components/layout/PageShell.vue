@@ -35,6 +35,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('landing-page'))
   position: relative;
   min-height: calc(100dvh - var(--frame-gutter) * 2);
   background: var(--page-bg);
-  transition: background-color 320ms linear;
+  /* No transition: the dark theme flips under the scroll bolt's full cover,
+     and a fade would flash red as the bolt steps aside. */
 }
 </style>
