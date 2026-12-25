@@ -103,11 +103,17 @@ annotated. They are **not** decoration draped over the content.
   rotation) with its yellow eyebrow riding alongside — that shape is part of
   the face, not a bolt — clipped to the area up-left of the white bolt
   (`cat_mask`) so it emerges from behind it — no fade, it moves in fully
-  opaque; then the artwork's stars pop in and stay put. The eye sparkles are
-  part of the face: always there, never popped. A second state machine layer
-  (`twinkle`) runs forever: the eye sparkles pulse slowly, and a set of extra
-  stars blink in and out around the cat at staggered times. CSS never fades
-  or moves the canvas.
+  opaque. The eye sparkles are part of the face: always there, never
+  popped. A second state machine layer (`twinkle`) runs forever: the eye
+  sparkles breathe slowly, and every other star is a sparkle — it spins in,
+  overshoots and settles, turns slowly, then spins out as it shrinks — on
+  staggered timings that start once the cat has landed. Star paths are
+  recentred so they pivot on their own centre. CSS never fades or moves the
+  canvas.
+- The cat's face follows the cursor anywhere on the page: the .riv's hit
+  area is oversized, and `RiveCanvas` relays pointer moves from the whole
+  window, easing far-off positions (tanh) so the face turns without
+  distorting.
 - The footer's tail (`footer` › `sway`) swings slowly on a loop, the motion
   travelling down the bone chain to the tip.
 - The bolt wipe (`transition_bolt`) plays once when you scroll down out of

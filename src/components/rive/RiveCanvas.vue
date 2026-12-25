@@ -51,12 +51,28 @@ const rive = shallowRef<Rive | null>(null)
 
 let observer: ResizeObserver | null = null
 
+/**
+ * How far from the canvas centre a relayed pointer may land, in canvas
+ * half-sizes. Pointer positions from across the page are eased toward this
+ * limit (tanh), so close to the art the tracking is 1:1 and far away the
+ * face turns toward the cursor without being dragged apart.
+ */
+const REACH = 1.6
+
+function soften(offset: number, half: number) {
+  if (!half) return offset
+  return REACH * half * Math.tanh(offset / (REACH * half))
+}
+
 function relayPointer(event: MouseEvent) {
   // Ignore the synthetic events we dispatch ourselves, or we'd loop forever.
   if (!event.isTrusted || !canvas.value) return
+  const r = canvas.value.getBoundingClientRect()
+  const cx = r.left + r.width / 2
+  const cy = r.top + r.height / 2
   canvas.value.dispatchEvent(new MouseEvent('mousemove', {
-    clientX: event.clientX,
-    clientY: event.clientY,
+    clientX: cx + soften(event.clientX - cx, r.width / 2),
+    clientY: cy + soften(event.clientY - cy, r.height / 2),
     bubbles: false,
   }))
 }
