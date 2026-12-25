@@ -1,0 +1,144 @@
+# raccoonware — visual style
+
+The house style for this site. It is a **system**, not a reproduction of any one
+reference. A screenshot was used to kick it off; that screenshot is not the
+spec. Do not clone its warped line field, its QR block, its "CREATIVE ✦
+DEVELOPER" lockup, or its exact bar layout. What carries over is the *grammar*:
+thin black rules, a flat red field, mono micro-copy, and one loud piece of art.
+
+---
+
+## 1. Colour
+
+Five tokens, defined on `:root` in `src/style.css`. Always use the token.
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `--color-red` | `#C60000` | The field. Full-bleed background of a hero or feature band. |
+| `--color-black` | `#080808` | Every rule, border, tick, glyph and body mark. Also outlines. |
+| `--color-white` | `#C6C6C6` | Inverted panels and light marks on the red. |
+| `--color-pure-black` | `#000000` | Solid display type, and the cursor outline. |
+| `--color-pure-white` | `#FFFFFF` | The cursor fill. |
+
+Rules:
+
+- **Never** write a raw hex in a component. Reach for a token every time.
+- The palette is two-tone by default: black on red.
+- The softened pair (`#080808` / `#C6C6C6`) is for rules, micro-copy and
+  panels. The pure pair (`#000000` / `#FFFFFF`) is reserved for the two loudest
+  elements: **solid display type** and **the cursor**. Don't mix them up.
+- No gradients, no shadows, no blur, no translucency over the red. Flat only.
+- Need a fourth value? You don't. Use negative space or a rule instead.
+
+## 2. Thin lines — the core motif
+
+Lines are the structure. They are how the page is divided, measured and
+annotated. They are **not** decoration draped over the content.
+
+- **Weight: `1px`, always.** One hairline, `var(--color-black)`, never `2px`,
+  never a soft grey. The only exception is the underline on an active nav item.
+- **Rules divide; they do not float.** Every line should be doing a job:
+  separating two cells, capping a band, tying an index number to its label,
+  marking a measurement.
+- **Cell grid.** Group micro-content into cells sharing hairline borders —
+  `border-right` on each, `border-bottom` on the row, an outer `1px` frame on
+  the section. This is the top-bar pattern.
+- **Ruler strips.** A narrow column (~`2.4rem`) with `repeating-linear-gradient`
+  ticks every `12px`, plus a rotated label. Use along an outside edge only.
+- **Ticker rails.** Thin `border-block` strips of scrolling mono — binary runs
+  and `//////` separators broken up with real words (a stack list, a process
+  line). They bracket a display band above and below.
+- **Never run a dense line field behind the artwork.** Two competing textures in
+  the same rectangle cancel each other out. The lines hold the edges; the art
+  holds the middle.
+
+## 3. Type
+
+- **One family: JetBrains Mono** (`--font-mono`), loaded in `index.html`.
+  Everything is mono — the terminal feel is the brand.
+- **Micro-copy**: `~0.5–0.7rem`, `letter-spacing: 0.06–0.28em`, uppercase.
+  Status readouts, tickers, chips, ruler labels, figure captions.
+- **Statement type**: `~2rem`, weight `800`, `letter-spacing: -0.045em`, ruled
+  above and below, with a two-digit index (`01`, `02`, `03`) and a short dash.
+- **Display wordmark**: weight `800`, `letter-spacing: -0.055em`, **solid
+  `--color-pure-black`** — no fill-and-outline treatment. The name reads as one
+  heavy black mass against the red, the way the statement type does. Sized to
+  the content column, never run full-bleed under the artwork.
+- Uppercase for anything structural. Sentence case is allowed only in the
+  tagline cell, where it reads as a human aside.
+
+## 4. Layout
+
+- **Two columns, not full-bleed bands.** A ruler strip on the outside edge,
+  then a content column of stacked bands (bar → ticker → status → name →
+  statement → chips → tagline → ticker) each divided by a hairline, then the
+  artwork owning the entire opposite side, floor to ceiling.
+- Display type sits **inside the content column**, sized to that column. Do not
+  run a wordmark across the full width underneath the artwork — the art gets an
+  uninterrupted edge-to-edge side of its own.
+- **The hero is exactly one viewport.** `height: 100dvh`, `overflow: hidden`,
+  and a grid whose stage row is `minmax(0, 1fr)` so the slack goes to the art.
+  No scrollbar on the landing route, ever.
+- **The art is the subject.** It gets a full-height column of its own — roughly
+  half the viewport — and is never cropped: size the column as a *fraction* of
+  the grid and let the runtime `Fit.Contain` letterbox inside it. Never size the
+  canvas from the artboard's own ratio; that forces the grid open, crops the
+  art and pushes the bottom rail off-screen.
+- Every flex/grid child holding a canvas needs `min-width: 0; min-height: 0`.
+- Copy shrinks before the art does. Clamp type against `vh` as well as `vw` so
+  a short window compresses the text instead of overflowing the screen.
+- Annotate the art like a plate in a manual: a `FIG. 01 —` caption in
+  micro-copy, and a hairline on the side where it meets the page.
+
+## 5. Motion
+
+- Slow, mechanical, looping. Tickers scroll linearly and forever; nothing
+  eases, bounces or fades in on scroll.
+- Interactivity is pointer-driven and continuous — the Rive cat tracking the
+  cursor is the model. No click-to-reveal.
+- Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
+
+## 6. Tone
+
+Dry, technical, slightly deadpan. The status readout is the voice:
+
+```
+BOOTING PORTFOLIO…
+STACK: LOADED
+PEN: STILL WET
+CAT: FOLLOWING CURSOR
+```
+
+It should sell both halves of the job — full-stack developer *and* illustrator —
+without ever using the word "passionate". Do not invent facts about
+availability, location, or clients.
+
+## 7. Checklist before shipping a new section
+
+- [ ] Only `--color-red`, `--color-black`, `--color-white` appear.
+- [ ] Every rule is `1px` and separates something.
+- [ ] All type is JetBrains Mono; display type is solid `--color-pure-black`.
+- [ ] The section is band-structured with hairline dividers.
+- [ ] Artwork gets the slack height and its own column.
+- [ ] No scrollbar where the design says one screen.
+- [ ] Reduced-motion path tested.
+
+---
+
+## 8. The cursor
+
+The pointer is part of the brand, not a Rive asset. It lives in
+`src/components/landing/CustomCursor.vue` and follows the same two rules as the
+display type used to: `--color-pure-white` fill, thick `--color-pure-black`
+outline, stroke painted **behind** the fill (`paint-order="stroke"` on the SVG path, the direct
+analogue of `paint-order: stroke fill` in CSS).
+
+- Shape: a rounded right-pointing arrow, `stroke-linejoin: round`,
+  `stroke-width: 16` against a `0 0 100 100` viewBox.
+- Hotspot sits at the tip of the arrow (`0.88, 0.5` of the viewBox).
+- The native cursor is hidden only *after* the first real pointer move, via
+  `html.custom-cursor-active` — never leave a window with no cursor at all.
+- Coarse pointers (touch) keep the system default; the component no-ops.
+- States are scale-only: `1.18` over interactive elements, `0.82` while
+  pressed. No colour change, no trail, no lag/lerp — the arrow tracks the
+  pointer exactly.

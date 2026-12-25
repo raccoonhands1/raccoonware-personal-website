@@ -19,6 +19,8 @@ export interface Contact {
 export interface Social {
     linkedin: string;
     github: string;
+    instagram: string;
+    twitter: string;
 }
 
 export interface Resume {
@@ -44,6 +46,8 @@ export const resume: Resume = {
     social: {
         linkedin: "https://www.linkedin.com/in/clayton-cruse-2b02b823b/",
         github: "https://github.com/raccoonhands1",
+        instagram: "https://www.instagram.com/xraccoonhands/",
+        twitter: "https://x.com/clayton_cruse",
     },
     education: [
         "Santa Clara High School graduate (4.2 GPA)",
