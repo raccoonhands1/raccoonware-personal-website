@@ -107,9 +107,9 @@ const links = [
   font-size: clamp(0.85rem, min(1.1vw, 2vh), 1.1rem);
 }
 
-.bar__links a:hover,
-.bar__links a:focus-visible {
-  border-bottom-color: var(--page-ink);
+/* icons: no underline */
+.bar__links a {
+  border-bottom: 0;
 }
 
 @media (max-width: 900px) {
