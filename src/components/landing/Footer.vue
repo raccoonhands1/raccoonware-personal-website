@@ -222,13 +222,16 @@ onBeforeUnmount(() => {
   top: 50%;
   display: flex;
   align-items: center;
-  gap: 0.4em;
-  margin-top: -0.6em;
-  height: 1.2em;
+  gap: 0.45em;
+  margin-top: -1.05em;
+  padding: 0.55em 0.8em;
+  border-radius: 6px;
+  background: var(--color-pure-black);
+  color: var(--color-red);
   font-size: 0.7em;
+  line-height: 1;
   letter-spacing: 0.18em;
   white-space: nowrap;
-  color: var(--color-pure-black);
 }
 
 .footer__copied svg {
