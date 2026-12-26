@@ -54,7 +54,7 @@ export const star: StarConfig = {
         kicker: "MISSION CONTROL",
         heading: `${resume.contact.name}`,
         sections: [
-            { style: "paragraphs", items: [`${resume.contact.title} · ${resume.contact.location}`] },
+            { style: "paragraphs", items: [`${resume.contact.title} * ${resume.contact.location}`] },
             {
                 label: "CONTACT",
                 style: "bullets",
@@ -175,7 +175,7 @@ export const planets: PlanetConfig[] = [
         orbitSpeed: 0,
         orbitPhase: -1.816,
         payload: {
-            kicker: "PROJECT · NEUROTECH",
+            kicker: "PROJECT * NEUROTECH",
             heading: resume.experience[1].title,
             sections: [{ style: "paragraphs", items: resume.experience[1].points }],
         },
@@ -191,7 +191,7 @@ export const planets: PlanetConfig[] = [
         orbitSpeed: 0,
         orbitPhase: -1.297,
         payload: {
-            kicker: "PROJECT · HARDWARE",
+            kicker: "PROJECT * HARDWARE",
             heading: resume.experience[2].title,
             sections: [{ style: "paragraphs", items: resume.experience[2].points }],
         },
@@ -207,7 +207,7 @@ export const planets: PlanetConfig[] = [
         orbitSpeed: 0,
         orbitPhase: -1.676,
         payload: {
-            kicker: "PROJECT · AI",
+            kicker: "PROJECT * AI",
             heading: resume.experience[3].title,
             sections: [{ style: "paragraphs", items: resume.experience[3].points }],
             link: { label: "trycatchup.vercel.app", url: "https://trycatchup.vercel.app/" },

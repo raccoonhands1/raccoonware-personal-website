@@ -78,9 +78,9 @@ const statement = [
 const ticker = [
   'SOFTWARE ENGINEER',
   '0110111110',
-  'TYPESCRIPT · VUE · THREE · RIVE',
+  'TYPESCRIPT * VUE * THREE * RIVE',
   '1101000111',
-  'C++ · PYTHON · OPENCV · LINUX',
+  'C++ * PYTHON * OPENCV * LINUX',
 ]
 </script>
 
