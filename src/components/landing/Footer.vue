@@ -222,10 +222,10 @@ onBeforeUnmount(() => {
   top: 50%;
   display: flex;
   align-items: center;
-  gap: 0.45em;
-  margin-top: -1.05em;
-  padding: 0.55em 0.8em;
-  border-radius: 6px;
+  gap: 0.35em;
+  margin-top: -0.8em;
+  padding: 0.3em 0.45em;
+  border-radius: 4px;
   background: var(--color-pure-black);
   color: var(--color-red);
   font-size: 0.7em;
