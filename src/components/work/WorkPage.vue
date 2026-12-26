@@ -37,8 +37,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <SiteBar />
     <div class="dark-zone wk">
       <header class="wk__head">
-        <h1>SELECTED WORK</h1>
-        <span class="wk__count">{{ pad(index + 1) }} / {{ pad(WORK.length) }}</span>
+        <h1>SHOWCASE</h1>
       </header>
 
       <div class="stage">
@@ -115,7 +114,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   justify-content: space-between;
   gap: 1rem;
   padding: clamp(0.9rem, 2.5vh, 1.6rem) clamp(0.85rem, 2vw, 1.6rem);
-  border-bottom: 1px solid var(--page-ink);
 }
 
 .wk__head h1 {
@@ -124,11 +122,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--page-ink-strong);
-}
-
-.wk__count {
-  font-size: clamp(0.6rem, 0.9vw, 0.85rem);
-  letter-spacing: 0.2em;
 }
 
 /* ---------- stage: screen, cat, table ---------- */
