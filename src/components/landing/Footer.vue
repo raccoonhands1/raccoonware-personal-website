@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
 
     <div class="footer__rail">
       <span>© {{ year }} CLAYTON CRUSE</span>
-      <span>BUILT WITH VUE * RIVE</span>
+      <span>BUILT WITH VUE * RIVE * ORIGINAL HERO ILLUSTRATION <a class="footer__credit" href="https://rive.app/marketplace/26953-50661-cat-follow-your-mouse/" target="_blank" rel="noopener">HERE</a></span>
       <button type="button" @click="toTop">BACK TO TOP ↑</button>
     </div>
   </footer>
@@ -359,6 +359,23 @@ onBeforeUnmount(() => {
 .footer__rail > * {
   flex: 1;
   padding: 0.7rem clamp(0.85rem, 2vw, 1.6rem);
+}
+
+.footer__credit {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer__credit:hover,
+.footer__credit:focus-visible {
+  background: var(--page-ink);
+  color: var(--page-bg);
+  text-decoration: none;
+}
+
+.footer__rail > :nth-child(2) {
+  flex: 2;            /* the credit line needs the room */
 }
 
 .footer__rail > * + * {
