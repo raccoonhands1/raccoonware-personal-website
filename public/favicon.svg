@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- a little kitty head: solid red silhouette, pointed ears -->
-  <path fill="#FF2340" d="M4 3.5 L12.2 9.2 Q16 8.2 19.8 9.2 L28 3.5 L27.4 14.5 Q29.2 18 28.2 22 Q26.4 29.2 16 29.6 Q5.6 29.2 3.8 22 Q2.8 18 4.6 14.5 Z" />
+  <!-- a little kitty head: solid red, wide-set ears, straight sides, round chin -->
+  <path fill="#FF2340" d="M3.2 4.6
+    C6.6 5.4 9.2 7.2 11 9.4
+    C14.2 8.1 17.8 8.1 21 9.4
+    C22.8 7.2 25.4 5.4 28.8 4.6
+    C29.4 9 29.4 14.5 29.2 19.4
+    C28.9 25.4 23.4 29.3 16 29.3
+    C8.6 29.3 3.1 25.4 2.8 19.4
+    C2.6 14.5 2.6 9 3.2 4.6 Z" />
 </svg>
