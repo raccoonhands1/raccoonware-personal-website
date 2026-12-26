@@ -46,7 +46,7 @@ export const resume: Resume = {
     social: {
         linkedin: "https://www.linkedin.com/in/clayton-cruse-2b02b823b/",
         github: "https://github.com/raccoonhands1",
-        instagram: "https://www.instagram.com/xraccoonhands/",
+        instagram: "https://www.instagram.com/raccoonhands0/",
         twitter: "https://x.com/clayton_cruse",
     },
     education: [

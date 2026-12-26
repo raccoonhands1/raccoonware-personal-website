@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
 import RiveCanvas from '../rive/RiveCanvas.vue'
 import { resume } from '../../data/resume'
 import SocialIcon from '../layout/SocialIcon.vue'
@@ -17,14 +18,87 @@ const year = new Date().getFullYear()
 function toTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
+
+// ---------- email: click to copy ----------
+const email = resume.contact.email
+const copied = ref(false)
+let copiedTimer = 0
+
+async function copyEmail() {
+  try {
+    await navigator.clipboard.writeText(email)
+  } catch {
+    // older browsers / insecure origins
+    const t = document.createElement('textarea')
+    t.value = email
+    document.body.appendChild(t)
+    t.select()
+    document.execCommand('copy')
+    t.remove()
+  }
+  copied.value = false
+  clearTimeout(copiedTimer)
+  requestAnimationFrame(() => { copied.value = true })
+  copiedTimer = window.setTimeout(() => { copied.value = false }, 1200)
+}
+
+// ---------- tail: brush it and it gives a little ----------
+// The .riv blends three sway loops on a number input 'brush' (-100..100,
+// +100 leans left). Pointer movement across the tail's area kicks a damped
+// spring, and the spring's position drives the input.
+const art = ref<InstanceType<typeof RiveCanvas> | null>(null)
+const AB_W = 3840, AB_H = 2160                     // footer artboard
+const TAIL = { x0: 1150, x1: 2450, y0: 150, y1: 1850 } // tail area, artboard units
+const STIFF = 42, DAMP = 6.5, KICK = 4, MAX_V = 240, MAX_X = 32
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+let pos = 0, vel = 0, raf = 0, last = 0, lastX: number | null = null
+
+function onTail(e: PointerEvent) {
+  if (reduced || e.pointerType === 'touch') return
+  const el = e.currentTarget as HTMLElement
+  const r = el.getBoundingClientRect()
+  const s = Math.max(r.width / AB_W, r.height / AB_H)   // fit: Cover, centred
+  const ax = (e.clientX - r.left - (r.width - AB_W * s) / 2) / s
+  const ay = (e.clientY - r.top - (r.height - AB_H * s) / 2) / s
+  const dx = lastX === null ? 0 : e.clientX - lastX
+  lastX = e.clientX
+  if (ax < TAIL.x0 || ax > TAIL.x1 || ay < TAIL.y0 || ay > TAIL.y1 || !dx) return
+  vel = Math.max(-MAX_V, Math.min(MAX_V, vel + dx * KICK))
+  if (!raf) { last = performance.now(); raf = requestAnimationFrame(step) }
+}
+
+function onLeave() { lastX = null }
+
+function step(now: number) {
+  const dt = Math.min(0.033, (now - last) / 1000)
+  last = now
+  vel += (-STIFF * pos - DAMP * vel) * dt
+  pos = Math.max(-MAX_X, Math.min(MAX_X, pos + vel * dt))
+  const input = art.value?.input('brush')
+  if (input) input.value = -pos                    // pointer right -> lean right
+  if (Math.abs(pos) < 0.05 && Math.abs(vel) < 0.5) {
+    pos = vel = 0
+    if (input) input.value = 0
+    raf = 0
+    return
+  }
+  raf = requestAnimationFrame(step)
+}
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  clearTimeout(copiedTimer)
+})
 </script>
 
 <template>
   <footer class="footer">
     <!-- full width: the tail hangs down the middle, the call sits on the red
          field in black, the way the hero's copy does -->
-    <div class="footer__stage">
+    <div class="footer__stage" @pointermove="onTail" @pointerleave="onLeave">
       <RiveCanvas
+        ref="art"
         class="footer__art"
         src="/cat-follow-mouse.riv"
         artboard="footer"
@@ -33,9 +107,18 @@ function toTop() {
       />
       <div class="footer__say">
         <h2>SAY HI.</h2>
-        <a class="footer__mail" :href="`mailto:${resume.contact.email}`">
-          {{ resume.contact.email }}<span aria-hidden="true"> →</span>
-        </a>
+        <div class="footer__actions">
+          <button type="button" class="footer__mail" title="Copy email" @click="copyEmail">
+            {{ email }}
+            <Transition name="copied">
+              <svg v-if="copied" class="footer__copied" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+              </svg>
+            </Transition>
+          </button>
+        </div>
+        <span class="sr-only" aria-live="polite">{{ copied ? 'Email copied' : '' }}</span>
       </div>
       <span class="footer__caption">FIG. 02 — TAIL</span>
     </div>
@@ -107,16 +190,59 @@ function toTop() {
   color: var(--color-pure-black);
 }
 
-.footer__mail {
-  align-self: flex-start;
+.footer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem clamp(2.4rem, 4vw, 3.4rem);
   pointer-events: auto;
-  color: var(--color-pure-black);
-  text-decoration: none;
-  font-size: clamp(0.75rem, 1.5vw, 1.25rem);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+}
+
+.footer__mail {
+  position: relative;
+  padding: 0;
+  border: 0;
   border-bottom: 2px solid var(--color-pure-black);
+  background: none;
+  color: var(--color-pure-black);
+  font: 700 clamp(0.75rem, 1.5vw, 1.25rem) / 1.3 var(--font-mono);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* the copy icon: in, a beat, out — one small move each way */
+.footer__copied {
+  position: absolute;
+  left: calc(100% + 0.5em);
+  top: 50%;
+  width: 1.1em;
+  height: 1.1em;
+  margin-top: -0.55em;
+  fill: none;
+  stroke: var(--color-pure-black);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.copied-enter-active { transition: opacity 160ms ease-out, transform 160ms ease-out; }
+.copied-leave-active { transition: opacity 200ms ease-in, transform 200ms ease-in; }
+.copied-enter-from { opacity: 0; transform: translateY(4px) scale(0.85); }
+.copied-leave-to { opacity: 0; transform: translateY(-4px); }
+
+.footer__mail:hover,
+.footer__mail:focus-visible {
+  box-shadow: 0 1px 0 var(--color-pure-black);   /* thicker rule, no reflow */
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* ---------- links ---------- */
@@ -197,6 +323,7 @@ function toTop() {
 
 @media (max-width: 900px) {
   .footer__links a { padding: 0.9rem 0; }
+  .footer__say h2 { font-size: clamp(2rem, 11vw, 3.4rem); }
   .footer__rail { flex-wrap: wrap; }
 }
 </style>

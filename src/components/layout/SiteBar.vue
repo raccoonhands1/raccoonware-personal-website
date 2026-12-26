@@ -12,6 +12,7 @@ const route = useRoute()
 const home = computed(() => route.path === '/')
 
 const pages = [
+  { label: 'WORK', to: '/work' },
   { label: 'RESUME', to: '/resume' },
   { label: 'BLOG', to: '/blog' },
   { label: 'SPACE', to: '/space' },
