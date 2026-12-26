@@ -116,7 +116,9 @@ function step(now: number) {
 
   const io = getInputs()
   if (io) {
-    if (io.idle) io.idle.value = idle
+    // eased, so the sway slips out and back in rather than ramping linearly
+    const t = idle / 100
+    if (io.idle) io.idle.value = 100 * t * t * (3 - 2 * t)
     for (let i = 0; i < 3; i++) {
       const m = Math.min(100, (Math.abs(ang[i]) / LEAN_MAX) * 100)
       // positive angle = tail to the right
