@@ -348,13 +348,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 700px) {
   /* the call drops below the tail, onto the red, instead of over it */
-  /* the art starts a little lower: the band above it is the ceiling's own
-     black, so the tail just hangs further down */
-  .footer__stage {
-    height: auto;
-    padding-top: 8dvh;
-    background: linear-gradient(var(--color-black) 8dvh, var(--color-red) 8dvh);
-  }
+  .footer__stage { height: auto; background: var(--color-red); }
   .footer__art { position: relative; height: 62dvh; }
   .footer__say { position: static; padding: 0.5rem 1rem 1.8rem; }
   .footer__mail { font-size: 1rem; }
