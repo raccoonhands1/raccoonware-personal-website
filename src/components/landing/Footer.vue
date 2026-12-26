@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 0.35em;
-  margin-top: -0.8em;
+  margin-top: calc(-0.8em - 1px);
   padding: 0.3em 0.45em;
   border-radius: 4px;
   background: var(--color-pure-black);
