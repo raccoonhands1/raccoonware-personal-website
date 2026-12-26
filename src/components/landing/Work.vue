@@ -49,8 +49,7 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <section class="work">
     <header class="work__head">
-      <h2>SELECTED WORK</h2>
-      <span class="work__count">{{ boxes.length }} BOXES * HANDLE WITH CARE</span>
+      <h2>SHOWCASE</h2>
     </header>
 
     <ol ref="root" class="pile" :class="{ 'pile--landed': landed }">
@@ -129,7 +128,6 @@ onBeforeUnmount(() => observer?.disconnect())
   justify-content: space-between;
   gap: 1rem;
   padding: clamp(0.9rem, 2.5vh, 1.6rem) clamp(0.85rem, 2vw, 1.6rem);
-  border-bottom: 1px solid var(--page-ink);
 }
 
 .work__head h2 {
@@ -138,11 +136,6 @@ onBeforeUnmount(() => observer?.disconnect())
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--page-ink-strong);
-}
-
-.work__count {
-  font-size: clamp(0.5rem, 0.72vw, 0.7rem);
-  letter-spacing: 0.2em;
 }
 
 /* ---------- the pile: uneven on purpose ---------- */
