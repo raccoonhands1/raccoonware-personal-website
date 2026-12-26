@@ -136,8 +136,10 @@ annotated. They are **not** decoration draped over the content.
   and the email in black on it, bottom left (the hero's ink, so the page ends
   the way it began), then a row of icon cells and the rail. No section label.
   The email is click-to-copy (no mailto): a small copy icon rises in, holds
-  ~1s and lifts out. Brushing the pointer across the tail nudges it: a damped
-  spring drives the .riv's `brush` input (a 1D blend of three sway loops).
+  ~1s and lifts out. Brushing the pointer over the tail itself (its pixels,
+  not the box) kicks a three-joint spring chain that whips and settles; the
+  sway fades out while it's played with and back in once it's left alone.
+  The .riv state is a direct blend (base, idle, l0..r2) built by brush.py.
 - No transition into the dark page: everything below the hero is
   permanently dark (`.dark-zone`), and the page cuts hard from the primary
   colour to black where the hero ends.

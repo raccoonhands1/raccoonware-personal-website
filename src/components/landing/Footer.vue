@@ -42,30 +42,71 @@ async function copyEmail() {
   copiedTimer = window.setTimeout(() => { copied.value = false }, 1200)
 }
 
-// ---------- tail: brush it and it gives a little ----------
-// The .riv blends three sway loops on a number input 'brush' (-100..100,
-// +100 leans left). Pointer movement across the tail's area kicks a damped
-// spring, and the spring's position drives the input.
+// ---------- tail: play with it ----------
+// The .riv's state is a direct blend: a rest pose, the sway loop (input
+// 'idle', 0..100) and a left/right lean per bone (l0 r0 l1 r1 l2 r2, 100 =
+// LEAN_MAX radians). Brushing the pointer across the tail kicks a three-joint
+// spring chain; each joint lags the one above it, so the tail whips. While
+// it's being played with the sway fades out, and once it has been left alone
+// and settled the sway fades back in.
 const art = ref<InstanceType<typeof RiveCanvas> | null>(null)
-const AB_W = 3840, AB_H = 2160                     // footer artboard
-const TAIL = { x0: 1150, x1: 2450, y0: 150, y1: 1850 } // tail area, artboard units
-const STIFF = 42, DAMP = 6.5, KICK = 4, MAX_V = 240, MAX_X = 32
+const AB_W = 3840, AB_H = 2160                         // footer artboard
+const TAIL = { x0: 1150, x1: 2450, y0: 450, y1: 1850 } // rough box, artboard units
+const LEAN_MAX = 0.6                                   // radians at input 100 (brush.py)
+const STIFF = [22, 30, 40]                             // root .. tip
+const DAMP = 2.4
+const INERTIA = 0.55                                   // how much a joint lags its parent
+const LIMIT = [0.22, 0.28, 0.32]                       // radians per joint
+const KICK = 0.018                                     // rad/s per px of pointer travel
+const IDLE_OUT = 420, IDLE_IN = 90                     // idle fade, units per second
+const HOLD_MS = 900                                    // quiet time before the sway returns
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-let pos = 0, vel = 0, raf = 0, last = 0, lastX: number | null = null
+const ang = [0, 0, 0], vel = [0, 0, 0]
+let idle = 100, lastHit = 0, raf = 0, last = 0, lastX: number | null = null
+type In = { value: number | boolean } | undefined
+let inputs: { idle: In; l: In[]; r: In[] } | null = null
+
+function getInputs() {
+  if (inputs) return inputs
+  const c = art.value
+  if (!c?.input('idle')) return null
+  inputs = { idle: c.input('idle'), l: [0, 1, 2].map((i) => c.input(`l${i}`)), r: [0, 1, 2].map((i) => c.input(`r${i}`)) }
+  return inputs
+}
+
+/** Only the drawn tail counts, not the box around it: the pixel under the
+ *  pointer has to be something other than the red field. */
+function overTail(e: PointerEvent, el: HTMLElement) {
+  const canvas = el.querySelector('canvas')
+  const ctx = canvas?.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings)
+  if (!canvas || !ctx) return true
+  const r = canvas.getBoundingClientRect()
+  const px = Math.round(((e.clientX - r.left) / r.width) * canvas.width)
+  const py = Math.round(((e.clientY - r.top) / r.height) * canvas.height)
+  const [R, G, B] = ctx.getImageData(px, py, 1, 1).data
+  const red = R > 200 && G < 90 && B < 110
+  return !red
+}
 
 function onTail(e: PointerEvent) {
   if (reduced || e.pointerType === 'touch') return
   const el = e.currentTarget as HTMLElement
   const r = el.getBoundingClientRect()
-  const s = Math.max(r.width / AB_W, r.height / AB_H)   // fit: Cover, centred
-  const ax = (e.clientX - r.left - (r.width - AB_W * s) / 2) / s
-  const ay = (e.clientY - r.top - (r.height - AB_H * s) / 2) / s
+  const sc = Math.max(r.width / AB_W, r.height / AB_H)   // fit: Cover, centred
+  const ax = (e.clientX - r.left - (r.width - AB_W * sc) / 2) / sc
+  const ay = (e.clientY - r.top - (r.height - AB_H * sc) / 2) / sc
   const dx = lastX === null ? 0 : e.clientX - lastX
   lastX = e.clientX
   if (ax < TAIL.x0 || ax > TAIL.x1 || ay < TAIL.y0 || ay > TAIL.y1 || !dx) return
-  vel = Math.max(-MAX_V, Math.min(MAX_V, vel + dx * KICK))
-  if (!raf) { last = performance.now(); raf = requestAnimationFrame(step) }
+  if (!overTail(e, el)) return
+  // the joint nearest the pointer takes the kick; the ones above it get part
+  const hit = Math.min(2, Math.floor(((ay - TAIL.y0) / (TAIL.y1 - TAIL.y0)) * 3))
+  for (let i = 0; i <= hit; i++) {
+    vel[i] = Math.max(-2.5, Math.min(2.5, vel[i] + dx * KICK * (i === hit ? 1 : 0.5)))
+  }
+  lastHit = performance.now()
+  if (!raf) { last = lastHit; raf = requestAnimationFrame(step) }
 }
 
 function onLeave() { lastX = null }
@@ -73,13 +114,33 @@ function onLeave() { lastX = null }
 function step(now: number) {
   const dt = Math.min(0.033, (now - last) / 1000)
   last = now
-  vel += (-STIFF * pos - DAMP * vel) * dt
-  pos = Math.max(-MAX_X, Math.min(MAX_X, pos + vel * dt))
-  const input = art.value?.input('brush')
-  if (input) input.value = -pos                    // pointer right -> lean right
-  if (Math.abs(pos) < 0.05 && Math.abs(vel) < 0.5) {
-    pos = vel = 0
-    if (input) input.value = 0
+  let parentAcc = 0, energy = 0
+  for (let i = 0; i < 3; i++) {
+    const acc = -STIFF[i] * ang[i] - DAMP * vel[i] - INERTIA * parentAcc
+    vel[i] += acc * dt
+    ang[i] += vel[i] * dt
+    if (Math.abs(ang[i]) > LIMIT[i]) {              // soft stop at the limit
+      ang[i] = Math.sign(ang[i]) * LIMIT[i]
+      vel[i] *= -0.3
+    }
+    parentAcc = acc
+    energy += ang[i] * ang[i] + 0.02 * vel[i] * vel[i]
+  }
+  const quiet = now - lastHit > HOLD_MS && energy < 0.0004
+  idle = quiet ? Math.min(100, idle + IDLE_IN * dt) : Math.max(0, idle - IDLE_OUT * dt)
+
+  const io = getInputs()
+  if (io) {
+    if (io.idle) io.idle.value = idle
+    for (let i = 0; i < 3; i++) {
+      const m = Math.min(100, (Math.abs(ang[i]) / LEAN_MAX) * 100)
+      // positive angle = tail to the right
+      if (io.r[i]) io.r[i]!.value = ang[i] > 0 ? m : 0
+      if (io.l[i]) io.l[i]!.value = ang[i] < 0 ? m : 0
+    }
+  }
+  if (quiet && idle >= 100) {
+    ang.fill(0); vel.fill(0)
     raf = 0
     return
   }
