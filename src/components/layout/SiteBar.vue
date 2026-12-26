@@ -32,6 +32,7 @@ const links = [
     <nav class="bar__pages" aria-label="Pages">
       <RouterLink v-for="page in pages" :key="page.to" :to="page.to">
         {{ page.label }}
+        <span class="bar__fill" aria-hidden="true">{{ page.label }}</span>
       </RouterLink>
     </nav>
 
@@ -44,7 +45,7 @@ const links = [
         rel="noreferrer"
         :aria-label="link.label"
         :title="link.label"
-      ><SocialIcon :name="link.icon" /></a>
+      ><SocialIcon :name="link.icon" /><span class="bar__fill" aria-hidden="true"><SocialIcon :name="link.icon" /></span></a>
     </nav>
   </header>
 </template>
@@ -102,31 +103,40 @@ const links = [
   letter-spacing: 0.22em;
 }
 
-.bar__pages a::before {
-  content: '';
+/* Hover: a red-on-black copy of the cell's label is uncovered from the top
+   down. The label changes colour exactly where the black edge is, so nothing
+   flips before the fill reaches it. */
+.bar__fill {
   position: absolute;
-  /* 1px into the next cell: fractional column widths leave a hairline gap */
-  inset: 0 -1px 0 0;
-  z-index: -1;
+  inset: 0;
+  display: grid;
+  place-items: center;
   background: var(--color-pure-black);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 180ms ease-out;
-}
-
-.bar__pages a:hover,
-.bar__pages a:focus-visible {
   color: var(--page-bg);
+  --knock: var(--color-pure-black);
+  /* reaches 1px into the next cell: fractional widths leave a hairline */
+  box-shadow: 1px 0 0 var(--color-pure-black);
+  clip-path: inset(0 -1px 100% 0);
+  transition: clip-path 180ms ease-out;
+  pointer-events: none;
 }
 
-.bar__pages a:hover::before,
-.bar__pages a:focus-visible::before {
-  transform: scaleY(1);
+.bar__pages a:last-child .bar__fill,
+.bar__links a:last-child .bar__fill {
+  box-shadow: none;
 }
 
-.bar__pages a:last-child::before,
-.bar__links a:last-child::before {
-  right: 0;
+.bar__pages a:hover .bar__fill,
+.bar__pages a:focus-visible .bar__fill,
+.bar__links a:hover .bar__fill,
+.bar__links a:focus-visible .bar__fill {
+  clip-path: inset(0 -1px 0 0);
+}
+
+.bar__pages a.router-link-active .bar__fill {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
 /* The one 2px line in the system: the page you are on. */
@@ -155,32 +165,8 @@ const links = [
   isolation: isolate;
 }
 
-.bar__links a::before {
-  content: '';
-  position: absolute;
-  /* 1px into the next cell: fractional column widths leave a hairline gap */
-  inset: 0 -1px 0 0;
-  z-index: -1;
-  background: var(--color-pure-black);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 180ms ease-out;
-}
-
-.bar__links a:hover,
-.bar__links a:focus-visible {
-  color: var(--page-bg);
-  --knock: var(--color-pure-black);
-}
-
-.bar__links a:hover::before,
-.bar__links a:focus-visible::before {
-  transform: scaleY(1);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .bar__links a::before,
-  .bar__pages a::before { transition: none; }
+  .bar__fill { transition: none; }
 }
 
 @media (max-width: 900px) {
