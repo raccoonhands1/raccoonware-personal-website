@@ -58,8 +58,8 @@ const DAMP = 2.4
 const INERTIA = 0.55                                   // how much a joint lags its parent
 const LIMIT = [0.22, 0.28, 0.32]                       // radians per joint
 const KICK = 0.018                                     // rad/s per px of pointer travel
-const IDLE_OUT = 420, IDLE_IN = 90                     // idle fade, units per second
-const HOLD_MS = 900                                    // quiet time before the sway returns
+const IDLE_OUT = 420, IDLE_IN = 260                    // idle fade, units per second
+const HOLD_MS = 250                                    // quiet time before the sway returns
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const ang = [0, 0, 0], vel = [0, 0, 0]
@@ -126,7 +126,7 @@ function step(now: number) {
     parentAcc = acc
     energy += ang[i] * ang[i] + 0.02 * vel[i] * vel[i]
   }
-  const quiet = now - lastHit > HOLD_MS && energy < 0.0004
+  const quiet = now - lastHit > HOLD_MS && energy < 0.003
   idle = quiet ? Math.min(100, idle + IDLE_IN * dt) : Math.max(0, idle - IDLE_OUT * dt)
 
   const io = getInputs()
