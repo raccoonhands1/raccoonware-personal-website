@@ -1,50 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { WORK } from '../../data/work'
 
 // Selected Work as a pile of shipping boxes — cats sit in boxes, projects ship
-// in them. Every fact here comes from resume.ts; nothing is invented.
-interface Box {
-  title: string
-  line: string
-  specs: [string, string][]
-  stamp: [string, string]   // [big, small]
-  status: string
-  href?: string
-  cat?: boolean             // the cat sits in this one
-}
-
-const BOXES: Box[] = [
-  {
-    title: 'NeuralNurse',
-    line: 'Real-time face recognition you wear, so a patient with dementia knows who they are looking at.',
-    specs: [['CREW', '4'], ['BUILT IN', '9 HRS'], ['HARDWARE', 'HEAD CAM + RASPBERRY PI']],
-    stamp: ['2ND PLACE', 'BERKELEY HACKATHON'],
-    status: 'DEMOED',
-    cat: true,
-  },
-  {
-    title: 'Catchup',
-    line: 'A research feed for companies. AI agents filter new papers down to the ones that affect you.',
-    specs: [['BACKEND', 'MULTI-AGENT'], ['PROD', 'IN DEVELOPMENT']],
-    stamp: ['GROQ + MULTION', 'AGENTS THAT WORK 2.0'],
-    status: 'IN TRANSIT',
-    href: 'https://trycatchup.vercel.app/',
-  },
-  {
-    title: 'Neurofocus',
-    line: 'An EEG focus tracker. I built the software side, implementing signal-analysis research papers.',
-    specs: [['TYPE', 'HARDWARE + SOFTWARE'], ['NOW', 'RUN BY DE ANZA STUDENTS']],
-    stamp: ['IN THE PRESS', 'DE ANZA + FOOTHILL'],
-    status: 'HANDED OFF',
-  },
-  {
-    title: 'VibeCut',
-    line: 'A large-scale build, made with three other engineers.',
-    specs: [['CREW', '4']],
-    stamp: ['IN THE PRESS', 'DE ANZA + FOOTHILL'],
-    status: 'SHIPPED',
-  },
-]
+// in them.
+const BOXES = WORK
 
 // A barcode that is stable per title: bar widths from the character codes.
 function bars(title: string) {
