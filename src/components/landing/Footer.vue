@@ -241,11 +241,12 @@ onBeforeUnmount(() => {
   stroke-linejoin: round;
 }
 
-/* out is in played backwards: same move, same time, reversed easing */
-.copied-enter-active { transition: opacity 180ms ease-out, transform 180ms ease-out; }
-.copied-leave-active { transition: opacity 180ms ease-in, transform 180ms ease-in; }
-.copied-enter-from,
-.copied-leave-to { opacity: 0; transform: translateY(4px) scale(0.85); }
+/* a plain fade and a short slide, no scaling: rises in from below, then
+   carries on up and out */
+.copied-enter-active { transition: opacity 200ms ease-out, transform 200ms ease-out; }
+.copied-leave-active { transition: opacity 200ms ease-in, transform 200ms ease-in; }
+.copied-enter-from { opacity: 0; transform: translateY(4px); }
+.copied-leave-to { opacity: 0; transform: translateY(-4px); }
 
 .footer__mail:hover,
 .footer__mail:focus-visible {
