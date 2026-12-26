@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
                   <rect x="8" y="8" width="12" height="12" rx="2" />
                   <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
                 </svg>
-                COPIED!
+                copied!
               </span>
             </Transition>
           </button>
@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
   color: var(--color-red);
   font-size: 0.7em;
   line-height: 1;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
