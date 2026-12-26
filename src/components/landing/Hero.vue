@@ -132,7 +132,7 @@ const ticker = [
         @load="onArtboard(); onScroll()"
         @error="onArtboard"
       />
-      <span class="art__caption">FIG. 01 — LIGHTNING CAT</span>
+      <span class="art__caption">FIG. 01 — LIGHTNING CAT<a class="art__fn" href="#fn-illustration" aria-label="Footnote: original illustration">†</a></span>
     </div>
   </section>
 </template>
@@ -415,6 +415,22 @@ const ticker = [
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.art__fn {
+  margin-left: 0.1em;
+  padding: 0.3em 0.35em;  /* a bigger target than the glyph */
+  vertical-align: super;
+  font-size: 0.85em;
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;   /* the art column ignores the pointer; this doesn't */
+}
+
+.art__fn:hover,
+.art__fn:focus-visible {
+  background: var(--page-ink);
+  color: var(--page-bg);
 }
 
 .art__caption {

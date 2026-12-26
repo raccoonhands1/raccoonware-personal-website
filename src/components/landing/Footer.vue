@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
 
     <div class="footer__rail">
       <span>© {{ year }} CLAYTON CRUSE</span>
-      <span>BUILT WITH VUE * RIVE * ORIGINAL ILLUSTRATION <a class="footer__credit" href="https://rive.app/marketplace/26953-50661-cat-follow-your-mouse/" target="_blank" rel="noopener">HERE</a></span>
+      <span id="fn-illustration">BUILT WITH VUE * RIVE * † ORIGINAL ILLUSTRATION <a class="footer__credit" href="https://rive.app/marketplace/26953-50661-cat-follow-your-mouse/" target="_blank" rel="noopener">HERE</a></span>
       <button type="button" @click="toTop">BACK TO TOP ↑</button>
     </div>
   </footer>
