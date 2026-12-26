@@ -132,6 +132,9 @@ annotated. They are **not** decoration draped over the content.
   distorting.
 - The footer's tail (`footer` › `sway`) swings slowly on a loop, the motion
   travelling down the bone chain to the tip.
+- The footer is full width: the tail's red field spans the page with SAY HI.
+  and the email in black on it, bottom left (the hero's ink, so the page ends
+  the way it began), then a row of icon cells and the rail. No section label.
 - No transition into the dark page: everything below the hero is
   permanently dark (`.dark-zone`), and the page cuts hard from the primary
   colour to black where the hero ends.
