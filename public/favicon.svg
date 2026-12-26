@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- a little kitty head: solid red, wide-set ears, flat top, straight sides, round chin -->
+  <!-- a little kitty head: solid red, wide-set ears, gently domed top, straight sides, round chin -->
   <path fill="#FF2340" d="M3.2 4.6
     C6.6 5.4 9.2 7.2 11 9.4
-    L21 9.4
+    C14.2 8.8 17.8 8.8 21 9.4
     C22.8 7.2 25.4 5.4 28.8 4.6
     C29.4 9 29.4 14.5 29.2 19.4
     C28.9 25.4 23.4 29.3 16 29.3
