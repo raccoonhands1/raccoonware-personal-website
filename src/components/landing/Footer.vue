@@ -111,10 +111,13 @@ onBeforeUnmount(() => {
           <button type="button" class="footer__mail" title="Copy email" @click="copyEmail">
             {{ email }}
             <Transition name="copied">
-              <svg v-if="copied" class="footer__copied" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="8" y="8" width="12" height="12" rx="2" />
-                <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-              </svg>
+              <span v-if="copied" class="footer__copied" aria-hidden="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="8" y="8" width="12" height="12" rx="2" />
+                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                </svg>
+                COPIED!
+              </span>
             </Transition>
           </button>
         </div>
@@ -209,31 +212,44 @@ onBeforeUnmount(() => {
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   cursor: pointer;
+  transition: box-shadow 160ms ease-out;
 }
 
 /* the copy icon: in, a beat, out — one small move each way */
 .footer__copied {
   position: absolute;
-  left: calc(100% + 0.5em);
+  left: calc(100% + 0.6em);
   top: 50%;
-  width: 1.1em;
-  height: 1.1em;
-  margin-top: -0.55em;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-top: -0.6em;
+  height: 1.2em;
+  font-size: 0.7em;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+  color: var(--color-pure-black);
+}
+
+.footer__copied svg {
+  width: 1.4em;
+  height: 1.4em;
   fill: none;
-  stroke: var(--color-pure-black);
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.copied-enter-active { transition: opacity 160ms ease-out, transform 160ms ease-out; }
-.copied-leave-active { transition: opacity 200ms ease-in, transform 200ms ease-in; }
-.copied-enter-from { opacity: 0; transform: translateY(4px) scale(0.85); }
-.copied-leave-to { opacity: 0; transform: translateY(-4px); }
+/* out is in played backwards: same move, same time, reversed easing */
+.copied-enter-active { transition: opacity 180ms ease-out, transform 180ms ease-out; }
+.copied-leave-active { transition: opacity 180ms ease-in, transform 180ms ease-in; }
+.copied-enter-from,
+.copied-leave-to { opacity: 0; transform: translateY(4px) scale(0.85); }
 
 .footer__mail:hover,
 .footer__mail:focus-visible {
-  box-shadow: 0 1px 0 var(--color-pure-black);   /* thicker rule, no reflow */
+  box-shadow: 0 2px 0 var(--color-pure-black);   /* thicker rule, no reflow */
 }
 
 .sr-only {
