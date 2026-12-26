@@ -51,7 +51,7 @@ async function copyEmail() {
 // and settled the sway fades back in.
 const art = ref<InstanceType<typeof RiveCanvas> | null>(null)
 const AB_W = 3840, AB_H = 2160                         // footer artboard
-const TAIL = { x0: 1150, x1: 2450, y0: 450, y1: 1850 } // rough box, artboard units
+const TAIL = { x0: 1150, x1: 2450, y0: 450, y1: 1850 } // area of influence, artboard units
 const LEAN_MAX = 0.6                                   // radians at input 100 (brush.py)
 const STIFF = [22, 30, 40]                             // root .. tip
 const DAMP = 2.4
@@ -75,20 +75,6 @@ function getInputs() {
   return inputs
 }
 
-/** Only the drawn tail counts, not the box around it: the pixel under the
- *  pointer has to be something other than the red field. */
-function overTail(e: PointerEvent, el: HTMLElement) {
-  const canvas = el.querySelector('canvas')
-  const ctx = canvas?.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings)
-  if (!canvas || !ctx) return true
-  const r = canvas.getBoundingClientRect()
-  const px = Math.round(((e.clientX - r.left) / r.width) * canvas.width)
-  const py = Math.round(((e.clientY - r.top) / r.height) * canvas.height)
-  const [R, G, B] = ctx.getImageData(px, py, 1, 1).data
-  const red = R > 200 && G < 90 && B < 110
-  return !red
-}
-
 function onTail(e: PointerEvent) {
   if (reduced || e.pointerType === 'touch') return
   const el = e.currentTarget as HTMLElement
@@ -99,7 +85,6 @@ function onTail(e: PointerEvent) {
   const dx = lastX === null ? 0 : e.clientX - lastX
   lastX = e.clientX
   if (ax < TAIL.x0 || ax > TAIL.x1 || ay < TAIL.y0 || ay > TAIL.y1 || !dx) return
-  if (!overTail(e, el)) return
   // the joint nearest the pointer takes the kick; the ones above it get part
   const hit = Math.min(2, Math.floor(((ay - TAIL.y0) / (TAIL.y1 - TAIL.y0)) * 3))
   for (let i = 0; i <= hit; i++) {
