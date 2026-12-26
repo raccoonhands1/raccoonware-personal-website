@@ -1,16 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- a little kitty head: solid red, wide-set ears, and two spiky fur tufts
-       sticking out of each cheek like the Rive cat's -->
-  <path fill="#FF2340" d="M4.2 4.6
-    C7.2 5.4 9.6 7.2 11.3 9.4
-    C14.3 8.1 17.7 8.1 20.7 9.4
-    C22.4 7.2 24.8 5.4 27.8 4.6
-    C28.3 7.6 28.4 10.6 28.4 13.4
-    L31.4 16.6 L28.3 17.2
-    L30.8 21.4 L27.6 21.2
-    C26.4 26.2 21.8 29.3 16 29.3
-    C10.2 29.3 5.6 26.2 4.4 21.2
-    L1.2 21.4 L3.7 17.2
-    L0.6 16.6 L3.6 13.4
-    C3.6 10.6 3.7 7.6 4.2 4.6 Z" />
+  <!-- a little kitty head: solid red, wide-set ears, straight sides, round chin -->
+  <path fill="#FF2340" d="M3.2 4.6
+    C6.6 5.4 9.2 7.2 11 9.4
+    C14.2 8.1 17.8 8.1 21 9.4
+    C22.8 7.2 25.4 5.4 28.8 4.6
+    C29.4 9 29.4 14.5 29.2 19.4
+    C28.9 25.4 23.4 29.3 16 29.3
+    C8.6 29.3 3.1 25.4 2.8 19.4
+    C2.6 14.5 2.6 9 3.2 4.6 Z" />
 </svg>
