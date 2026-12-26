@@ -147,6 +147,14 @@ annotated. They are **not** decoration draped over the content.
   the end), laying the strand behind it; each plaque pops in as the ball
   passes, and the ball rests at the end of the strand. The ball is solid
   `--color-red` (#FF2340) yarn with dark gaps between curved bands.
+- Selected Work (`Work.vue`) is a pile of shipping boxes, one per project,
+  set unevenly on a 12-column grid with slight tilts. Each box has open flaps,
+  a tape band (THIS SIDE UP * status), a hatched window for the project's
+  visual (placeholder until there are screenshots), a double-ruled award
+  stamp, a solid red shipping label (box number, barcode, name, one line)
+  and hairline spec rows. The cat (the favicon head, eyes cut out) peeks out
+  of the featured box and rises on hover. Boxes drop onto the pile once when
+  the section comes into view. Every fact comes from `resume.ts`.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
