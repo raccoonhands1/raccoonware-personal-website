@@ -406,11 +406,25 @@ onBeforeUnmount(() => observer?.disconnect())
 
 /* ---------- small screens: one column, still a pile ---------- */
 
-@media (max-width: 760px) {
-  .pile { row-gap: 4.5rem; }
+@media (max-width: 900px) {
+  .pile { row-gap: 4.5rem; max-width: 600px; margin-inline: auto; }
   .box--1, .box--2, .box--3, .box--4 { grid-column: 1 / -1; margin-top: 0; }
   .box--2, .box--4 { margin-left: 6%; }
   .box--1, .box--3 { margin-right: 6%; }
+}
+
+@media (max-width: 700px) {
+  .box__tape,
+  .box__window span { font-size: 0.66rem; }
+  .label__top { font-size: 0.68rem; }
+  .label h3 { font-size: 1.7rem; }
+  .box--1 .label h3 { font-size: 2rem; }
+  .label p { font-size: 0.82rem; }
+  .specs div { font-size: 0.72rem; }
+  .stamp strong { font-size: 0.95rem; }
+  .stamp--wide strong { font-size: 0.82rem; }
+  .stamp small { font-size: 0.6rem; }
+  .box__link { font-size: 0.7rem; padding: 0.5rem 0.7rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

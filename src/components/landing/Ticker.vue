@@ -121,4 +121,10 @@ const run = computed(() => `${line.value}  //////////////  `)
     animation: none;
   }
 }
+
+@media (max-width: 700px) {
+  .ticker {
+    font-size: 0.66rem;
+  }
+}
 </style>

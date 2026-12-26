@@ -189,6 +189,14 @@ availability, location, or clients.
   2px underline on the active page) and external profiles as monochrome
   icons (`SocialIcon`) in a separate cell. The footer repeats the icons as
   a row of cells.
+  Both cells split into equal full-height quarters (one per page, one per
+  icon); hovering one fills it black from the top down and turns its text or
+  icon red.
+- Phones (≤700px): the hero stacks (bar, name and statement, then the cat
+  filling the rest of the screen); awards become one tall column with the
+  strand zig-zagging between plaques; the boxes go single-column below 900px;
+  the footer's SAY HI. drops below the tail onto the red. Body text on phones
+  never goes below ~10.5px.
 - No third-party UI skins. Pages are built from the same bands and rules as
   the landing.
 

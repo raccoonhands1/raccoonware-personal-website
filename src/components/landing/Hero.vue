@@ -444,4 +444,37 @@ const ticker = [
     display: none;
   }
 }
+
+/* ---------- phones: stacked, the cat fills the rest of the screen ---------- */
+
+@media (max-width: 700px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .col {
+    border-right: 0;
+    border-bottom: 1px solid var(--page-ink);
+  }
+
+  .col__center {
+    flex: 0 0 auto;
+    gap: 0.7rem;
+    padding: 1.4rem 1rem 1.2rem;
+  }
+
+  .name {
+    font-size: clamp(2.6rem, 14vw, 4.2rem);
+  }
+
+  .statement__text {
+    font-size: clamp(1rem, 5vw, 1.3rem);
+  }
+
+  .col__say {
+    padding: 0.7rem 1rem;
+    font-size: 0.8rem;
+  }
+}
 </style>

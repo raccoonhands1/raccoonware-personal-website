@@ -55,12 +55,22 @@ const SLOTS: Record<Size, [number, number][]> = {
   s: [[0.22, 0.86], [0.9, 0.93], [0.68, 0.62], [0.05, 0.08]],
 }
 
+/** Phones: one column, the plaques stepping down the page left and right. */
+const SLOTS_NARROW: Record<Size, [number, number][]> = {
+  l: [[0.44, 0.05], [0.56, 0.29], [0.44, 0.53]],
+  m: [[0.56, 0.17], [0.44, 0.41], [0.56, 0.65]],
+  s: [[0.44, 0.77], [0.56, 0.89], [0.5, 0.97]],
+}
+
+const narrow = ref(false)
+
 const placed = computed(() => {
+  const slots = narrow.value ? SLOTS_NARROW : SLOTS
   const used: Record<Size, number> = { l: 0, m: 0, s: 0 }
   let overflow = 0
   return awards.map((text, n) => {
     const size = sizeOf(text)
-    const slot = SLOTS[size][used[size]++]
+    const slot = slots[size][used[size]++]
     // more awards than openings: they line up below the web
     const [x, y] = slot ?? [0.2 + 0.3 * (overflow % 3), 1.12 + 0.2 * Math.floor(overflow++ / 3)]
     return { text, n, size, x, y }
@@ -84,15 +94,34 @@ const ROUTE: [number, number][] = [
   [0.2, 0.985], [0.45, 1.0], [0.63, 0.96], [0.76, 0.87], [0.79, 0.83],
 ]
 
+/** Phones: the same crossing passes, stacked down a tall column. Each pass
+ *  runs corner to corner, the turnaround climbs back a little, so the next
+ *  pass crosses it. */
+const ROUTE_NARROW: [number, number][] = (() => {
+  const r: [number, number][] = [[-0.1, 0.0]]
+  let y = 0.0
+  for (let k = 0; y + 0.16 < 0.92; k++, y += 0.1) {
+    const [a, b] = k % 2 ? [1.08, -0.08] : [-0.08, 1.08]
+    const turn = k % 2 ? -0.16 : 1.16
+    r.push(
+      [a + (b - a) * 0.33, y + 0.05],
+      [a + (b - a) * 0.66, y + 0.11],
+      [b, y + 0.16], [turn, y + 0.13], [b, y + 0.1],
+    )
+  }
+  r.push([0.22, 0.975], [0.48, 0.995], [0.66, 0.965], [0.76, 0.93])
+  return r
+})()
+
 const root = ref<HTMLElement | null>(null)
 const strand = ref<SVGPathElement | null>(null)
 const size = ref({ w: 1000, h: 700 })
-const BALL_R = 50
+const ballR = computed(() => (narrow.value ? 34 : 50))
 
 /** Catmull-Rom through the route, with a little unevenness, as cubic Béziers. */
 const d = computed(() => {
   const { w, h } = size.value
-  const pts = ROUTE.map(([x, y], i) => [
+  const pts = (narrow.value ? ROUTE_NARROW : ROUTE).map(([x, y], i) => [
     x * w + 6 * Math.sin(i * 2.3),
     y * h + 6 * Math.cos(i * 1.7),
   ])
@@ -125,8 +154,10 @@ const pace = (t: number) =>
 function measure() {
   if (!root.value) return
   const w = root.value.clientWidth
-  // taller than wide-ish: room to breathe between the passes
-  size.value = { w, h: Math.round(w * 1.02) }
+  narrow.value = w < 700
+  // taller than wide-ish: room to breathe between the passes; on phones a
+  // tall column
+  size.value = { w, h: Math.round(w * (narrow.value ? 3.1 : 1.02)) }
   nextTick(() => {
     const path = strand.value
     if (!path) return
@@ -152,7 +183,7 @@ function place(len: number) {
   const path = strand.value
   if (!path) return
   const p = path.getPointAtLength(len)
-  ball.value = { x: p.x, y: p.y, angle: (len / BALL_R) * (180 / Math.PI), show: true }
+  ball.value = { x: p.x, y: p.y, angle: (len / ballR.value) * (180 / Math.PI), show: true }
   laid.value = len
 }
 
@@ -232,7 +263,7 @@ onBeforeUnmount(() => {
 
       <!-- the ball, over everything -->
       <svg class="web__ball" :viewBox="`0 0 ${size.w} ${size.h}`" aria-hidden="true">
-        <g v-if="ball.show" :transform="`translate(${ball.x} ${ball.y}) rotate(${ball.angle}) scale(${BALL_R / 100})`">
+        <g v-if="ball.show" :transform="`translate(${ball.x} ${ball.y}) rotate(${ball.angle}) scale(${ballR / 100})`">
           <defs>
             <clipPath id="web-ball"><circle r="100" /></clipPath>
             <clipPath id="web-ballL"><path d="M40,-112 C10,-20 -40,40 -150,132 L-220,220 L-220,-220 L40,-220 Z" /></clipPath>
@@ -432,6 +463,13 @@ onBeforeUnmount(() => {
 
 .yarn__base {
   fill: var(--color-red);
+}
+
+@media (max-width: 700px) {
+  .plaque--l { --w: 200px; --h: 112px; --wing: 52px; --text: 0.9rem; }
+  .plaque--m { --w: 180px; --h: 100px; --wing: 46px; --text: 0.8rem; }
+  .plaque--s { --w: 170px; --h: 92px; --wing: 40px; --text: 0.74rem; }
+  .plaque__ribbon { font-size: 0.64rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -343,7 +343,21 @@ onBeforeUnmount(() => {
 
 @media (max-width: 900px) {
   .footer__links a { padding: 0.9rem 0; }
-  .footer__say h2 { font-size: clamp(2rem, 11vw, 3.4rem); }
-  .footer__rail { flex-wrap: wrap; }
+  .footer__say h2 { font-size: clamp(2.6rem, 14vw, 4rem); }
+}
+
+@media (max-width: 700px) {
+  /* the call drops below the tail, onto the red, instead of over it */
+  .footer__stage { height: auto; background: var(--color-red); }
+  .footer__art { position: relative; height: 62dvh; }
+  .footer__say { position: static; padding: 0.5rem 1rem 1.8rem; }
+  .footer__mail { font-size: 1rem; }
+  .footer__caption { display: none; }
+  .footer__links a { padding: 1.1rem 0; font-size: 1.5rem; }
+  /* the rail stacks: one line each */
+  .footer__rail { flex-direction: column; font-size: 0.68rem; }
+  .footer__rail > * { padding: 0.85rem 1rem; }
+  .footer__rail > * + *,
+  .footer__rail button { border-left: 0; border-top: 1px solid var(--page-ink); }
 }
 </style>
