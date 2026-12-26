@@ -15,7 +15,6 @@ const pages = [
   { label: 'WORK', to: '/work' },
   { label: 'RESUME', to: '/resume' },
   { label: 'BLOG', to: '/blog' },
-  { label: 'SPACE', to: '/space' },
 ]
 
 const links = [
@@ -106,7 +105,8 @@ const links = [
 .bar__pages a::before {
   content: '';
   position: absolute;
-  inset: 0;
+  /* 1px into the next cell: fractional column widths leave a hairline gap */
+  inset: 0 -1px 0 0;
   z-index: -1;
   background: var(--color-pure-black);
   transform: scaleY(0);
@@ -122,6 +122,11 @@ const links = [
 .bar__pages a:hover::before,
 .bar__pages a:focus-visible::before {
   transform: scaleY(1);
+}
+
+.bar__pages a:last-child::before,
+.bar__links a:last-child::before {
+  right: 0;
 }
 
 /* The one 2px line in the system: the page you are on. */
@@ -153,7 +158,8 @@ const links = [
 .bar__links a::before {
   content: '';
   position: absolute;
-  inset: 0;
+  /* 1px into the next cell: fractional column widths leave a hairline gap */
+  inset: 0 -1px 0 0;
   z-index: -1;
   background: var(--color-pure-black);
   transform: scaleY(0);

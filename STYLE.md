@@ -182,7 +182,7 @@ availability, location, or clients.
 
 ## 7. Every page
 
-- Every route except `/space` renders inside `PageShell`
+- Every route renders inside `PageShell`
   (`src/components/layout/`): the black outer border, the red field, and the
   brand cursor. The border around the whole page is non-negotiable.
 - Every page starts with `SiteBar`: the site's own pages in one cell (bold,

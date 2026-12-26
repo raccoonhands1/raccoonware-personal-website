@@ -78,7 +78,7 @@ const statement = [
 const ticker = [
   'SOFTWARE ENGINEER',
   '0110111110',
-  'TYPESCRIPT * VUE * THREE * RIVE',
+  'TYPESCRIPT * VUE * RIVE',
   '1101000111',
   'C++ * PYTHON * OPENCV * LINUX',
 ]
