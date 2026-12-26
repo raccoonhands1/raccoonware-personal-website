@@ -61,7 +61,6 @@ function toTop() {
   font-family: var(--font-mono);
   color: var(--page-ink);
   background: var(--page-bg);
-  border-top: 1px solid var(--page-ink);
   display: flex;
   flex-direction: column;
 }
