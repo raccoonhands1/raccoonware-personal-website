@@ -1,0 +1,68 @@
+/* giscus theme for the blog: the post page's dark reading colours.
+   Loaded by giscus into its iframe on the live site (see Comments.vue). */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..800&display=swap');
+
+main {
+  --color-prettylights-syntax-comment: #8a8a8a;
+  --color-prettylights-syntax-constant: #ff2340;
+  --color-prettylights-syntax-entity: #ff2340;
+  --color-prettylights-syntax-keyword: #ff2340;
+  --color-prettylights-syntax-string: #c6c6c6;
+  --color-prettylights-syntax-variable: #c6c6c6;
+  --color-btn-text: #c6c6c6;
+  --color-btn-bg: #080808;
+  --color-btn-border: #ff2340;
+  --color-btn-shadow: none;
+  --color-btn-inset-shadow: none;
+  --color-btn-hover-bg: #ff2340;
+  --color-btn-hover-border: #ff2340;
+  --color-btn-active-bg: #ff2340;
+  --color-btn-active-border: #ff2340;
+  --color-btn-selected-bg: #ff2340;
+  --color-btn-primary-text: #080808;
+  --color-btn-primary-bg: #ff2340;
+  --color-btn-primary-border: #ff2340;
+  --color-btn-primary-shadow: none;
+  --color-btn-primary-inset-shadow: none;
+  --color-btn-primary-hover-bg: #ff4a62;
+  --color-btn-primary-hover-border: #ff4a62;
+  --color-btn-primary-selected-bg: #ff2340;
+  --color-btn-primary-disabled-text: #3a1016;
+  --color-btn-primary-disabled-bg: #5a1a24;
+  --color-btn-primary-disabled-border: #5a1a24;
+  --color-action-list-item-default-hover-bg: rgb(255 35 64 / 0.12);
+  --color-segmented-control-bg: #080808;
+  --color-segmented-control-button-bg: #ff2340;
+  --color-segmented-control-button-selected-border: #ff2340;
+  --color-fg-default: #c6c6c6;
+  --color-fg-muted: #8a8a8a;
+  --color-fg-subtle: #6a6a6a;
+  --color-canvas-default: #080808;
+  --color-canvas-overlay: #080808;
+  --color-canvas-inset: #000000;
+  --color-canvas-subtle: #0f0f0f;
+  --color-border-default: #ff2340;
+  --color-border-muted: #3a1016;
+  --color-neutral-muted: rgb(198 198 198 / 0.12);
+  --color-accent-fg: #ff2340;
+  --color-accent-emphasis: #ff2340;
+  --color-accent-muted: rgb(255 35 64 / 0.4);
+  --color-accent-subtle: rgb(255 35 64 / 0.12);
+  --color-success-fg: #ff2340;
+  --color-attention-fg: #ff2340;
+  --color-attention-muted: rgb(255 35 64 / 0.4);
+  --color-attention-subtle: rgb(255 35 64 / 0.12);
+  --color-danger-fg: #ff2340;
+  --color-danger-muted: rgb(255 35 64 / 0.4);
+  --color-danger-subtle: rgb(255 35 64 / 0.12);
+  --color-primer-shadow-inset: none;
+  --color-scale-gray-7: #3a1016;
+  --color-scale-blue-8: #ff2340;
+  --color-social-reaction-bg-hover: rgb(255 35 64 / 0.12);
+  --color-social-reaction-bg-reacted-hover: rgb(255 35 64 / 0.25);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+main .pagination-loader-container { background-image: none; }
+main .gsc-loading-image { background-image: none; }
+.gsc-comment-box, .gsc-comment, .gsc-reactions-button, .btn, .gsc-comment-box-textarea { border-radius: 0 !important; }

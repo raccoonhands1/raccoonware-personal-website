@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PageShell from '../layout/PageShell.vue'
 import BlogBar from './BlogBar.vue'
+import Comments from './Comments.vue'
 import { posts, postBySlug, stamp } from '../../blog/posts'
 
 const route = useRoute()
@@ -76,6 +77,8 @@ watch(post, (p) => {
           <span class="gauge__num">{{ String(Math.round(progress * 100)).padStart(3, '0') }}%</span>
         </span>
       </div>
+
+      <Comments :slug="post.slug" />
 
       <nav class="post__nav" aria-label="More posts">
         <RouterLink v-if="older" :to="`/blog/${older.slug}`" class="post__step">
