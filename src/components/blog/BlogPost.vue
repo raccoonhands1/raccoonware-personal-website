@@ -28,7 +28,10 @@ watch(post, (p) => {
         <h1>{{ post.title }}</h1>
         <div class="post__meta">
           <span>{{ stamp(post.date) }}</span>
-          <span class="post__time">{{ post.minutes }} MIN READ</span>
+          <span class="post__time">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M8 4.2V8l2.6 1.6" /></svg>
+            {{ post.minutes }} MIN READ
+          </span>
           <span v-if="post.draft" class="post__draft">DRAFT</span>
         </div>
       </header>
@@ -115,7 +118,21 @@ watch(post, (p) => {
   letter-spacing: 0.16em;
 }
 
-.post__time { margin-left: auto; }   /* date left, reading time right */
+.post__time {                        /* date left, reading time right */
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.post__time svg {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
 
 .post__draft {
   padding: 0 0.4em;
