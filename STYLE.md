@@ -191,8 +191,7 @@ availability, location, or clients.
 - Every route renders inside `PageShell`
   (`src/components/layout/`): the black outer border, the red field, and the
   brand cursor. The border around the whole page is non-negotiable.
-- Every page starts with `SiteBar`: the site's own pages in one cell (bold,
-  2px underline on the active page) and external profiles as monochrome
+- Every page starts with `SiteBar`: the site's own pages in one cell (bold; the active page's cell stays filled black) and external profiles as monochrome
   icons (`SocialIcon`) in a separate cell. The footer repeats the icons as
   a row of cells.
   Both cells split into equal full-height quarters (one per page, one per

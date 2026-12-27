@@ -81,7 +81,7 @@ const links = [
 }
 
 /* Same as the icons: equal full-height cells, filled black from the top down
-   on hover. The page you are on keeps the 2px underline. */
+   on hover. The page you are on stays filled. */
 .bar__pages {
   flex: 1;
   display: grid !important;
@@ -133,17 +133,10 @@ const links = [
   clip-path: inset(0 -1px 0 0);
 }
 
+/* the page you are on: its cell stays filled */
 .bar__pages a.router-link-active .bar__fill {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-
-/* The one 2px line in the system: the page you are on. */
-.bar__pages a.router-link-active {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+  clip-path: inset(0 -1px 0 0);
+  transition: none;
 }
 
 .bar__links {
