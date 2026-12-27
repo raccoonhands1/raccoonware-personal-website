@@ -154,14 +154,14 @@ annotated. They are **not** decoration draped over the content.
   the end), laying the strand behind it; each plaque pops in as the ball
   passes, and the ball rests at the end of the strand. The ball is solid
   `--color-red` (#FF2340) yarn with dark gaps between curved bands.
-- Selected Work (`Work.vue`) is a pile of shipping boxes, one per project,
-  set unevenly on a 12-column grid with slight tilts. Each box has open flaps,
-  a tape band (THIS SIDE UP * status), a hatched window for the project's
-  visual (placeholder until there are screenshots), a double-ruled award
-  stamp, a solid red shipping label (box number, barcode, name, one line)
-  and hairline spec rows. The cat (the favicon head, eyes cut out) peeks out
-  of the featured box and rises on hover. Boxes drop onto the pile once when
-  the section comes into view. Every fact comes from `resume.ts`.
+- SHOWCASE (`Work.vue`) is a ring of posters, one per project, on the inside
+  of a cylinder: the current one faces you, front and centre; its neighbours
+  angle away and fall into shade. Each poster is red with black type (the
+  hero's ink): number, status, cat mark, the name set to fill the width,
+  one line, a double-ruled award stamp, spec rows, barcode. Desktop: the
+  section pins and page scroll turns the ring; drag or click a side poster
+  too; it always comes to rest on one. Phones: swipe sideways with momentum;
+  the next poster peeks in at the edge. An index of all projects sits below.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.

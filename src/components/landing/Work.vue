@@ -1,13 +1,32 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { WORK } from '../../data/work'
 
-// Selected Work as a pile of shipping boxes — cats sit in boxes, projects ship
-// in them.
-const BOXES = WORK
+// SHOWCASE: one project at a time, front and centre, as a poster. The others
+// stand to either side on the inside of a cylinder, angled away and dimmed.
+//
+// Desktop: the section pins and scrolling the page turns the ring; drag it,
+// or click a side poster to bring it round. It always comes to rest on one.
+// Phones: no pinning; swipe sideways, with momentum, and it snaps.
 
-// A barcode that is stable per title: bar widths from the character codes.
-function bars(title: string) {
+// Titles fill the poster's width: CamelCase names break at the capital
+// (Neural / Nurse) and the size follows the longest piece (mono glyphs are
+// ~0.54em wide at this letter-spacing).
+const projects = WORK.map((p, i) => {
+  const parts = p.title.split(/(?<=[a-z])(?=[A-Z])/)
+  const longest = Math.max(...parts.map((w) => w.length))
+  return {
+    ...p,
+    no: String(i + 1).padStart(2, '0'),
+    parts,
+    titleSize: `${Math.min(26, 88 / (longest * 0.54)).toFixed(2)}cqw`,
+    bars: barcode(p.title),
+  }
+})
+const N = projects.length
+const pad = (n: number) => String(n).padStart(2, '0')
+
+function barcode(title: string) {
   const out: { x: number; w: number }[] = []
   let x = 0
   for (const ch of (title + title).toUpperCase()) {
@@ -19,107 +38,278 @@ function bars(title: string) {
   return { bars: out, width: x }
 }
 
-const boxes = BOXES.map((b, i) => ({
-  ...b,
-  no: String(i + 1).padStart(2, '0'),
-  code: bars(b.title),
-}))
-
-// Boxes drop onto the pile once, when the section first comes into view.
+// ---------- state ----------
 const root = ref<HTMLElement | null>(null)
-const landed = ref(false)
-let observer: IntersectionObserver | null = null
+const ring = ref<HTMLElement | null>(null)
+const offset = ref(0)          // which poster is centred, fractional while moving
+let target = 0                 // where offset is heading
+const cardW = ref(420)         // measured poster width, px
+const pinned = ref(true)       // desktop layout
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const current = computed(() => Math.max(0, Math.min(N - 1, Math.round(offset.value))))
 
-onMounted(() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-    landed.value = true
+const STEP = 30                // degrees between posters on the ring
+
+function posterStyle(i: number) {
+  const d = i - offset.value
+  const phi = (d * STEP * Math.PI) / 180
+  const spacing = cardW.value * 1.12
+  const R = spacing / (2 * Math.sin((STEP * Math.PI) / 360))
+  const x = R * Math.sin(phi)
+  const z = R * (1 - Math.cos(phi)) * 0.55
+  const a = Math.abs(d)
+  return {
+    transform: `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${(-d * STEP).toFixed(2)}deg)`,
+    opacity: a > 2.4 ? 0 : 1,
+    zIndex: String(100 - Math.round(a * 10)),
+    '--shade': Math.min(0.6, a * 0.45).toFixed(3),
+    pointerEvents: (a > 2.4 ? 'none' : 'auto') as 'none' | 'auto',
+  }
+}
+
+// ---------- the loop: ease offset toward target ----------
+let raf = 0
+function frame() {
+  const diff = target - offset.value
+  if (Math.abs(diff) < 0.0005) {
+    offset.value = target
+    raf = 0
     return
   }
-  observer = new IntersectionObserver(([e]) => {
-    if (e?.isIntersecting) {
-      landed.value = true
-      observer?.disconnect()
-    }
-  }, { threshold: 0.15 })
-  if (root.value) observer.observe(root.value)
+  offset.value += reduced ? diff : diff * 0.14
+  raf = requestAnimationFrame(frame)
+}
+function kick() { if (!raf) raf = requestAnimationFrame(frame) }
+
+// ---------- desktop: page scroll turns the ring ----------
+function scrollRange() {
+  const el = root.value!
+  const top = el.getBoundingClientRect().top + window.scrollY
+  const travel = el.offsetHeight - window.innerHeight
+  return { top, travel, per: travel / Math.max(1, N - 1) }
+}
+
+let snapTimer = 0
+function onScroll() {
+  if (!pinned.value || !root.value) return
+  const { top, travel } = scrollRange()
+  const p = Math.max(0, Math.min(1, (window.scrollY - top) / Math.max(1, travel)))
+  target = p * (N - 1)
+  kick()
+  clearTimeout(snapTimer)
+  if (!dragging) snapTimer = window.setTimeout(snapScroll, 160)
+}
+
+// come to rest on a poster: nudge the page to the nearest one
+function snapScroll() {
+  if (!pinned.value || !root.value) return
+  const { top, travel, per } = scrollRange()
+  const y = window.scrollY
+  if (y < top - 2 || y > top + travel + 2) return   // only while pinned
+  const i = Math.round((y - top) / per)
+  const to = top + i * per
+  if (Math.abs(to - y) > 2) window.scrollTo({ top: to, behavior: reduced ? 'auto' : 'smooth' })
+}
+
+function go(i: number) {
+  if (pinned.value && root.value) {
+    const { top, per } = scrollRange()
+    window.scrollTo({ top: top + i * per, behavior: reduced ? 'auto' : 'smooth' })
+  } else {
+    target = Math.max(0, Math.min(N - 1, i))
+    kick()
+  }
+}
+
+// ---------- drag (desktop) / swipe (phones) ----------
+let dragging = false
+let moved = 0
+let startX = 0, lastX = 0, lastT = 0, vel = 0, startOffset = 0, startScroll = 0
+
+function onDown(e: PointerEvent) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return
+  dragging = true
+  moved = 0
+  startX = lastX = e.clientX
+  lastT = performance.now()
+  vel = 0
+  startOffset = offset.value
+  startScroll = window.scrollY
+  ring.value?.setPointerCapture(e.pointerId)
+}
+
+function onMove(e: PointerEvent) {
+  if (!dragging) return
+  const now = performance.now()
+  const dx = e.clientX - startX
+  moved = Math.max(moved, Math.abs(dx))
+  vel = (e.clientX - lastX) / Math.max(1, now - lastT)   // px per ms
+  lastX = e.clientX
+  lastT = now
+  const cards = -dx / (cardW.value * 1.12)
+  if (pinned.value) {
+    const { per } = scrollRange()
+    window.scrollTo({ top: startScroll + cards * per, behavior: 'auto' })
+  } else {
+    target = Math.max(-0.35, Math.min(N - 0.65, startOffset + cards))
+    offset.value = target
+  }
+}
+
+function onUp(e: PointerEvent) {
+  if (!dragging) return
+  dragging = false
+  ring.value?.releasePointerCapture?.(e.pointerId)
+  if (moved < 6) return            // a click; the poster's own handler runs
+  const fling = (-vel * 180) / (cardW.value * 1.12)   // momentum, in posters
+  const i = Math.max(0, Math.min(N - 1, Math.round(offset.value + fling)))
+  go(i)
+}
+
+function onPosterClick(i: number, e: MouseEvent) {
+  if (moved >= 6) { e.preventDefault(); return }   // the end of a drag
+  if (i !== current.value) { e.preventDefault(); go(i) }
+}
+
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'ArrowRight') go(Math.min(N - 1, current.value + 1))
+  else if (e.key === 'ArrowLeft') go(Math.max(0, current.value - 1))
+}
+
+// ---------- layout ----------
+function measure() {
+  pinned.value = window.matchMedia('(min-width: 701px) and (pointer: fine)').matches
+  const el = ring.value?.querySelector<HTMLElement>('.poster')
+  if (el) cardW.value = el.offsetWidth
+  onScroll()
+}
+
+onMounted(() => {
+  measure()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', measure)
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', measure)
+  cancelAnimationFrame(raf)
+  clearTimeout(snapTimer)
+})
 </script>
 
 <template>
-  <section class="work">
-    <header class="work__head">
-      <h2>SHOWCASE</h2>
-    </header>
+  <section
+    ref="root"
+    class="work"
+    :class="{ 'work--pinned': pinned }"
+    :style="pinned ? { height: `calc(100dvh + ${(N - 1) * 60}dvh)` } : undefined"
+  >
+    <div class="stage">
+      <header class="work__head">
+        <h2>SHOWCASE</h2>
+        <span class="work__hint">{{ pinned ? 'SCROLL * DRAG * CLICK' : 'SWIPE' }}</span>
+      </header>
 
-    <ol ref="root" class="pile" :class="{ 'pile--landed': landed }">
-      <li
-        v-for="(box, i) in boxes"
-        :key="box.title"
-        class="box"
-        :class="`box--${i + 1}`"
-        :style="{ '--i': i }"
+      <div
+        ref="ring"
+        class="ring"
+        tabindex="0"
+        aria-roledescription="carousel"
+        aria-label="Projects"
+        @pointerdown="onDown"
+        @pointermove="onMove"
+        @pointerup="onUp"
+        @pointercancel="onUp"
+        @keydown="onKey"
       >
-        <!-- open flaps; the cat sits between them -->
-        <svg class="box__flaps" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M3,58 L197,58 L176,6 L-12,14 Z" />
-          <path d="M203,58 L397,58 L412,14 L224,6 Z" />
-        </svg>
-        <svg v-if="box.cat" class="box__cat" viewBox="0 0 32 32" aria-hidden="true">
-          <path
-            fill-rule="evenodd"
-            d="M3.2 4.6 C6.6 5.4 9.2 7.2 11 9.4 C14.2 8.8 17.8 8.8 21 9.4 C22.8 7.2 25.4 5.4 28.8 4.6 C29.4 9 29.4 14.5 29.2 19.4 C28.9 25.4 23.4 29.3 16 29.3 C8.6 29.3 3.1 25.4 2.8 19.4 C2.6 14.5 2.6 9 3.2 4.6 Z M6.3 18.4 a3.9 3.9 0 1 0 7.8 0 a3.9 3.9 0 1 0 -7.8 0 Z M17.9 18.4 a3.9 3.9 0 1 0 7.8 0 a3.9 3.9 0 1 0 -7.8 0 Z"
-          />
-        </svg>
-        <span v-if="box.cat" class="box__paws" aria-hidden="true"><i /><i /></span>
-
-        <article class="box__body">
-          <div class="box__tape" aria-hidden="true">THIS SIDE UP * {{ box.status }} * THIS SIDE UP</div>
-
-          <div class="box__window" aria-hidden="true">
-            <span>CONTENTS: {{ box.title.toUpperCase() }}</span>
+        <article
+          v-for="(p, i) in projects"
+          :key="p.title"
+          class="poster"
+          :class="{ 'poster--on': i === current }"
+          :style="posterStyle(i)"
+          :aria-hidden="i !== current"
+          @click="onPosterClick(i, $event)"
+        >
+          <div class="poster__top">
+            <span>{{ p.no }} / {{ pad(N) }}</span>
+            <svg class="poster__cat" viewBox="0 0 32 32" aria-hidden="true">
+              <path
+                fill-rule="evenodd"
+                d="M3.2 4.6 C6.6 5.4 9.2 7.2 11 9.4 C14.2 8.8 17.8 8.8 21 9.4 C22.8 7.2 25.4 5.4 28.8 4.6 C29.4 9 29.4 14.5 29.2 19.4 C28.9 25.4 23.4 29.3 16 29.3 C8.6 29.3 3.1 25.4 2.8 19.4 C2.6 14.5 2.6 9 3.2 4.6 Z M6.3 18.4 a3.9 3.9 0 1 0 7.8 0 a3.9 3.9 0 1 0 -7.8 0 Z M17.9 18.4 a3.9 3.9 0 1 0 7.8 0 a3.9 3.9 0 1 0 -7.8 0 Z"
+              />
+            </svg>
+            <span>{{ p.status }}</span>
           </div>
 
-          <div class="stamp" :class="{ 'stamp--wide': box.stamp[0].length > 10 }">
-            <strong>{{ box.stamp[0] }}</strong>
-            <small>{{ box.stamp[1] }}</small>
+          <h3 class="poster__title" :style="{ fontSize: p.titleSize }" :aria-label="p.title">
+            <span v-for="w in p.parts" :key="w">{{ w }}</span>
+          </h3>
+          <p class="poster__line">{{ p.line }}</p>
+
+          <div class="poster__stamp">
+            <strong>{{ p.stamp[0] }}</strong>
+            <small>{{ p.stamp[1] }}</small>
           </div>
 
-          <div class="label">
-            <div class="label__top">
-              <span>BOX {{ box.no }} / {{ String(boxes.length).padStart(2, '0') }}</span>
-              <svg class="label__code" :viewBox="`0 0 ${box.code.width} 10`" preserveAspectRatio="none" aria-hidden="true">
-                <rect v-for="(b, k) in box.code.bars" :key="k" :x="b.x" :width="b.w" y="0" height="10" />
-              </svg>
-            </div>
-            <h3>{{ box.title }}</h3>
-            <p>{{ box.line }}</p>
-          </div>
-
-          <dl class="specs">
-            <div v-for="[k, v] in box.specs" :key="k">
+          <dl class="poster__specs">
+            <div v-for="[k, v] in p.specs" :key="k">
               <dt>{{ k }}</dt>
               <dd>{{ v }}</dd>
             </div>
-            <div>
-              <dt>STATUS</dt>
-              <dd>{{ box.status }}</dd>
-            </div>
           </dl>
 
-          <a v-if="box.href" class="box__link" :href="box.href" target="_blank" rel="noopener">OPEN THE BOX ↗</a>
+          <div class="poster__foot">
+            <svg class="poster__code" :viewBox="`0 0 ${p.bars.width} 10`" preserveAspectRatio="none" aria-hidden="true">
+              <rect v-for="(b, k) in p.bars.bars" :key="k" :x="b.x" :width="b.w" y="0" height="10" />
+            </svg>
+            <a
+              v-if="p.href"
+              class="poster__link"
+              :href="p.href"
+              target="_blank"
+              rel="noopener"
+              :tabindex="i === current ? 0 : -1"
+            >VISIT ↗</a>
+          </div>
         </article>
-      </li>
-    </ol>
+      </div>
+
+      <nav class="work__index" aria-label="Choose a project">
+        <button
+          v-for="(p, i) in projects"
+          :key="p.title"
+          type="button"
+          :class="{ on: i === current }"
+          :aria-current="i === current"
+          @click="go(i)"
+        >
+          <span>{{ p.no }}</span>{{ p.title.toUpperCase() }}
+        </button>
+      </nav>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .work {
+  position: relative;
   font-family: var(--font-mono);
   color: var(--page-ink);
   background: var(--page-bg);
   border-top: 1px solid var(--page-ink);
+}
+
+/* desktop: the stage holds still while the page scroll turns the ring */
+.stage {
+  display: flex;
+  flex-direction: column;
+}
+
+.work--pinned .stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
 }
 
 .work__head {
@@ -138,296 +328,213 @@ onBeforeUnmount(() => observer?.disconnect())
   color: var(--page-ink-strong);
 }
 
-/* ---------- the pile: uneven on purpose ---------- */
-
-.pile {
-  list-style: none;
-  margin: 0;
-  padding: clamp(3rem, 9vw, 7rem) clamp(0.85rem, 4vw, 4rem) clamp(2rem, 6vw, 5rem);
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: clamp(1rem, 3vw, 3rem);
-  row-gap: clamp(4rem, 8vw, 6.5rem);
-  align-items: start;
+.work__hint {
+  font-size: clamp(0.6rem, 0.75vw, 0.72rem);
+  letter-spacing: 0.22em;
 }
 
-.box {
-  --tilt: 0deg;
+/* ---------- the ring ---------- */
+
+.ring {
   position: relative;
-  transform: rotate(var(--tilt));
-  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  flex: 1;
+  min-height: 0;
+  perspective: 1600px;
+  perspective-origin: 50% 50%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;     /* vertical page scroll stays native; sideways is ours */
+  user-select: none;
+  outline: none;
 }
 
-.box--1 { grid-column: 1 / span 7; --tilt: -0.8deg; }
-.box--2 { grid-column: 8 / span 5; --tilt: 1.1deg; margin-top: clamp(3rem, 8vw, 7rem); }
-.box--3 { grid-column: 2 / span 5; --tilt: 0.7deg; }
-.box--4 { grid-column: 7 / span 6; --tilt: -1.2deg; margin-top: clamp(1rem, 3vw, 2.5rem); }
+.ring:active { cursor: grabbing; }
 
-.box:hover {
-  transform: rotate(0deg) translateY(-6px);
+.work:not(.work--pinned) .ring {
+  height: calc(72vw * 4 / 3 + 3rem);
+  flex: none;
 }
 
-/* drop in once */
-.pile:not(.pile--landed) .box {
-  opacity: 0;
-  transform: translateY(-60px) rotate(calc(var(--tilt) * 4));
-}
+/* ---------- a poster ---------- */
 
-.pile--landed .box {
-  transition:
-    transform 520ms cubic-bezier(0.34, 1.45, 0.64, 1) calc(var(--i) * 140ms),
-    opacity 120ms linear calc(var(--i) * 140ms);
-}
-
-.pile--landed .box:hover {
-  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* ---------- flaps + cat ---------- */
-
-.box__flaps {
+.poster {
+  --shade: 0;
   position: absolute;
-  left: 0;
-  bottom: 100%;
-  width: 100%;
-  height: clamp(28px, 3.4vw, 48px);
-  margin-bottom: -3px;
-  overflow: visible;
-}
-
-.box__flaps path {
-  fill: var(--page-bg);
-  stroke: var(--color-red);
-  stroke-width: 3;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.box__cat {
-  position: absolute;
-  z-index: -1;
   left: 50%;
-  bottom: calc(100% - 4px);
-  width: clamp(72px, 9vw, 128px);
-  height: auto;
-  transform: translate(-50%, 6%);
-  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.box__cat path {
-  fill: var(--color-red);
-}
-
-.box:hover .box__cat {
-  transform: translate(-50%, -8%);
-}
-
-.box__paws {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: -6px;
-  display: flex;
-  gap: clamp(18px, 3vw, 40px);
-  transform: translateX(-50%);
-}
-
-.box__paws i {
-  width: clamp(14px, 1.6vw, 22px);
-  height: clamp(10px, 1.1vw, 15px);
-  border-radius: 50% 50% 30% 30%;
-  background: var(--color-red);
-}
-
-/* ---------- box face ---------- */
-
-.box__body {
-  position: relative;
+  top: 50%;
+  height: min(86%, 640px);
+  aspect-ratio: 3 / 4;
+  max-width: 82vw;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  background: var(--page-bg);
-  border: 3px solid var(--color-red);
-  outline: 1px solid var(--color-red);
-  outline-offset: 4px;
-}
-
-.box__tape {
-  padding: 0.35rem 0.6rem;
-  border-bottom: 3px solid var(--color-red);
-  overflow: hidden;
-  white-space: nowrap;
-  text-align: center;
-  font-size: 0.6rem;
-  letter-spacing: 0.3em;
-}
-
-.box__window {
-  position: relative;
-  aspect-ratio: 16 / 6;
-  display: grid;
-  place-items: end start;
-  padding: 0.6rem;
-  border-bottom: 1px solid var(--color-red);
-  background: repeating-linear-gradient(
-    -45deg,
-    transparent 0 9px,
-    color-mix(in srgb, var(--color-red) 28%, transparent) 9px 10px
-  );
-}
-
-.box--1 .box__window { aspect-ratio: 16 / 7; }
-
-.box__window span {
-  padding: 0.2rem 0.45rem;
-  background: var(--page-bg);
-  border: 1px solid var(--color-red);
-  font-size: 0.6rem;
-  letter-spacing: 0.2em;
-}
-
-/* the award, stamped on at an angle */
-.stamp {
-  position: absolute;
-  top: clamp(2.6rem, 5vw, 3.6rem);
-  right: clamp(0.6rem, 1.6vw, 1.4rem);
-  display: grid;
-  justify-items: center;
-  gap: 0.15rem;
-  padding: 0.5rem 0.8rem;
-  border: 3px double var(--color-red);
-  outline: 2px solid var(--color-red);
-  outline-offset: 3px;
-  background: var(--page-bg);
-  transform: rotate(-9deg);
-  color: var(--color-red);
-}
-
-.stamp strong {
-  font-size: clamp(0.85rem, 1.5vw, 1.3rem);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-.stamp--wide strong {
-  font-size: clamp(0.7rem, 1.15vw, 1rem);
-}
-
-.stamp small {
-  font-size: 0.55rem;
-  letter-spacing: 0.18em;
-}
-
-/* the shipping label: a solid red sticker */
-.label {
-  margin: clamp(0.8rem, 1.6vw, 1.3rem);
-  margin-bottom: 0;
-  padding: clamp(0.7rem, 1.4vw, 1.1rem);
+  padding: 5cqw 5.5cqw 5cqw;
+  box-sizing: border-box;
   background: var(--color-red);
   color: var(--color-black);
+  transform-style: preserve-3d;
+  will-change: transform;
+  cursor: pointer;
 }
 
-.label__top {
+.poster--on { cursor: inherit; }
+
+/* paper: a faint fold across the middle, and the side posters fall into
+   shade as they turn away */
+.poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, transparent 46%, rgb(0 0 0 / 0.06) 50%, transparent 54%),
+    rgb(8 8 8 / var(--shade));
+}
+
+.poster__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.6rem;
+  padding-bottom: 2.4cqw;
   border-bottom: 1px solid var(--color-black);
-  font-size: 0.6rem;
+  font-size: max(0.6rem, 2.6cqw);
   font-weight: 700;
   letter-spacing: 0.2em;
 }
 
-.label__code {
-  width: clamp(70px, 9vw, 120px);
-  height: 18px;
+.poster__cat {
+  width: 6cqw;
+  height: 6cqw;
 }
 
-.label__code rect {
-  fill: var(--color-black);
-}
+.poster__cat path { fill: var(--color-pure-black); }
 
-.label h3 {
-  margin: 0 0 0.35rem;
-  font-size: clamp(1.2rem, 2.6vw, 2.2rem);
+.poster__title {
+  margin: 4cqw 0 2.4cqw;
+  font-size: 17cqw;
   font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  line-height: 0.88;
+  letter-spacing: -0.06em;
+  color: var(--color-pure-black);
+  display: flex;
+  flex-direction: column;
+}
+
+.poster__line {
+  margin: 0;
+  max-width: 34ch;
+  font-size: max(0.72rem, 3.3cqw);
+  line-height: 1.5;
+}
+
+.poster__stamp {
+  align-self: flex-end;
+  margin: auto 1cqw 4cqw 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.6cqw;
+  padding: 2cqw 3cqw;
+  border: 3px double var(--color-pure-black);
+  outline: 2px solid var(--color-pure-black);
+  outline-offset: 3px;
+  transform: rotate(-7deg);
   color: var(--color-pure-black);
 }
 
-.box--1 .label h3 {
-  font-size: clamp(1.5rem, 3.6vw, 3rem);
+.poster__stamp strong {
+  font-size: max(0.8rem, 4.4cqw);
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
-.label p {
+.poster__stamp small {
+  font-size: max(0.55rem, 2.2cqw);
+  letter-spacing: 0.18em;
+}
+
+.poster__specs {
   margin: 0;
-  max-width: 52ch;
-  font-size: clamp(0.62rem, 0.85vw, 0.8rem);
-  line-height: 1.6;
 }
 
-/* spec rows under the label */
-.specs {
-  margin: 0;
-  padding: clamp(0.6rem, 1.2vw, 1rem) clamp(0.8rem, 1.6vw, 1.3rem) clamp(0.8rem, 1.6vw, 1.3rem);
-}
-
-.specs div {
+.poster__specs div {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--color-red);
-  font-size: clamp(0.56rem, 0.75vw, 0.7rem);
+  padding: 1.3cqw 0;
+  border-top: 1px solid var(--color-black);
+  font-size: max(0.6rem, 2.5cqw);
   letter-spacing: 0.14em;
 }
 
-.specs dt { font-weight: 400; }
-.specs dd { margin: 0; font-weight: 700; text-align: right; }
+.poster__specs dd { margin: 0; font-weight: 700; text-align: right; }
 
-.box__link {
-  align-self: flex-start;
-  margin: 0 clamp(0.8rem, 1.6vw, 1.3rem) clamp(0.8rem, 1.6vw, 1.3rem);
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--color-red);
-  color: var(--color-red);
+.poster__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 2.4cqw;
+  border-top: 1px solid var(--color-black);
+}
+
+.poster__code {
+  width: 28cqw;
+  height: 4cqw;
+}
+
+.poster__code rect { fill: var(--color-black); }
+
+.poster__link {
+  padding: 1.2cqw 2.2cqw;
+  border: 1px solid var(--color-black);
+  color: var(--color-black);
   text-decoration: none;
-  font-size: 0.62rem;
+  font-size: max(0.62rem, 2.4cqw);
   font-weight: 700;
   letter-spacing: 0.2em;
 }
 
-.box__link:hover {
+.poster__link:hover,
+.poster__link:focus-visible {
+  background: var(--color-black);
+  color: var(--color-red);
+}
+
+/* ---------- index ---------- */
+
+.work__index {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--page-ink);
+}
+
+.work__index button {
+  padding: 0.9rem clamp(0.6rem, 1.6vw, 1.2rem);
+  border: 0;
+  border-right: 1px solid var(--page-ink);
+  background: none;
+  color: var(--page-ink);
+  font: 700 clamp(0.6rem, 0.8vw, 0.75rem) / 1 var(--font-mono);
+  letter-spacing: 0.18em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.work__index button:last-child { border-right: 0; }
+.work__index button span { margin-right: 0.8em; font-weight: 400; }
+
+.work__index button.on,
+.work__index button:hover,
+.work__index button:focus-visible {
   background: var(--color-red);
   color: var(--color-black);
 }
 
-/* ---------- small screens: one column, still a pile ---------- */
-
-@media (max-width: 900px) {
-  .pile { row-gap: 4.5rem; max-width: 600px; margin-inline: auto; }
-  .box--1, .box--2, .box--3, .box--4 { grid-column: 1 / -1; margin-top: 0; }
-  .box--2, .box--4 { margin-left: 6%; }
-  .box--1, .box--3 { margin-right: 6%; }
-}
-
 @media (max-width: 700px) {
-  .box__tape,
-  .box__window span { font-size: 0.66rem; }
-  .label__top { font-size: 0.68rem; }
-  .label h3 { font-size: 1.7rem; }
-  .box--1 .label h3 { font-size: 2rem; }
-  .label p { font-size: 0.82rem; }
-  .specs div { font-size: 0.72rem; }
-  .stamp strong { font-size: 0.95rem; }
-  .stamp--wide strong { font-size: 0.82rem; }
-  .stamp small { font-size: 0.6rem; }
-  .box__link { font-size: 0.7rem; padding: 0.5rem 0.7rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .box, .box__cat { transition: none; }
+  .work__index { grid-template-columns: 1fr 1fr; }
+  .work__index button { border-bottom: 1px solid var(--page-ink); font-size: 0.68rem; }
+  .work__index button:nth-child(2n) { border-right: 0; }
+  .poster { height: auto; width: 72vw; }   /* the next poster peeks in at the edge */
 }
 </style>
