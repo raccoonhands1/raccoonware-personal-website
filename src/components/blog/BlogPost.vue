@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PageShell from '../layout/PageShell.vue'
-import SiteBar from '../layout/SiteBar.vue'
 import { posts, postBySlug, stamp } from '../../blog/posts'
 
 const route = useRoute()
@@ -21,8 +20,6 @@ watch(post, (p) => {
 
 <template>
   <PageShell>
-    <SiteBar />
-
     <article v-if="post" class="post">
       <header class="post__head">
         <RouterLink to="/blog" class="post__back">← ALL POSTS</RouterLink>
