@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PageShell from '../layout/PageShell.vue'
 import BlogBar from './BlogBar.vue'
@@ -11,6 +11,28 @@ const index = computed(() => posts.findIndex((p) => p.slug === post.value?.slug)
 // posts are newest first: "newer" is the one before, "older" the one after
 const newer = computed(() => (index.value > 0 ? posts[index.value - 1] : undefined))
 const older = computed(() => (index.value >= 0 ? posts[index.value + 1] : undefined))
+
+// reading progress: how far through the post body the reader is, 0..1
+const body = ref<HTMLElement | null>(null)
+const progress = ref(0)
+function onScroll() {
+  const el = body.value
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  const travel = r.height - window.innerHeight * 0.6
+  progress.value = Math.max(0, Math.min(1, (window.innerHeight * 0.4 - r.top) / Math.max(1, travel)))
+}
+onMounted(() => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll)
+  onScroll()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onScroll)
+})
+watch(() => route.params.slug, () => requestAnimationFrame(onScroll))
+
 
 const siteTitle = document.title
 onBeforeUnmount(() => { document.title = siteTitle })
@@ -37,7 +59,23 @@ watch(post, (p) => {
       </header>
 
       <!-- eslint-disable-next-line vue/no-v-html: rendered from our own escaped Markdown -->
-      <div class="prose" v-html="post.html" />
+      <div ref="body" class="prose" v-html="post.html" />
+
+      <div
+        class="gauge"
+        role="progressbar"
+        aria-label="Reading progress"
+        :aria-valuenow="Math.round(progress * 100)"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :style="{ '--p': progress }"
+      >
+        <span class="gauge__ticks" />
+        <span class="gauge__ticks gauge__ticks--read" />
+        <span class="gauge__mark">
+          <span class="gauge__num">{{ String(Math.round(progress * 100)).padStart(3, '0') }}%</span>
+        </span>
+      </div>
 
       <nav class="post__nav" aria-label="More posts">
         <RouterLink v-if="older" :to="`/blog/${older.slug}`" class="post__step">
@@ -242,6 +280,63 @@ watch(post, (p) => {
   margin-top: 0.5em;
   font-size: 0.78em;
   letter-spacing: 0.12em;
+}
+
+/* ---------- reading progress: a ruler down the right edge ----------
+   Fine ticks, a long one every tenth (the hero's ruler, stood on end). The
+   ticks you've read turn red; a pointer with the percentage rides down. */
+
+.gauge {
+  --p: 0;
+  --tick: rgb(198 198 198 / 0.28);
+  position: fixed;
+  top: calc(var(--frame-gutter) + 3.2rem + 1.4rem);
+  bottom: calc(var(--frame-gutter) + 1.4rem);
+  right: calc(var(--frame-gutter) + clamp(0.7rem, 1.6vw, 1.4rem));
+  width: 14px;
+  pointer-events: none;
+}
+
+.gauge__ticks {
+  position: absolute;
+  inset: 0;
+  background:
+    /* long tick every tenth of the way */
+    repeating-linear-gradient(to bottom, var(--c, var(--tick)) 0 1px, transparent 1px 10%) right / 14px 100% no-repeat,
+    /* short ticks */
+    repeating-linear-gradient(to bottom, var(--c, var(--tick)) 0 1px, transparent 1px 1%) right / 7px 100% no-repeat;
+}
+
+.gauge__ticks--read {
+  --c: var(--page-ink);
+  clip-path: inset(0 0 calc((1 - var(--p)) * 100%) 0);
+}
+
+.gauge__mark {
+  position: absolute;
+  right: 0;
+  top: calc(var(--p) * 100%);
+  width: 22px;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--page-ink);
+}
+
+.gauge__num {
+  position: absolute;
+  right: calc(100% + 0.5rem);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--page-ink);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .gauge { right: calc(var(--frame-gutter) + 0.3rem); width: 8px; }
+  .gauge__mark { width: 12px; }
+  .gauge__num { display: none; }
 }
 
 /* ---------- older / newer ---------- */
