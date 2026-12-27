@@ -290,8 +290,10 @@ watch(post, (p) => {
   --p: 0;
   --tick: rgb(198 198 198 / 0.28);
   position: fixed;
-  top: calc(var(--frame-gutter) + 3.2rem + 1.4rem);
-  bottom: calc(var(--frame-gutter) + 1.4rem);
+  /* centred in the space under the bar, about 60% of the screen tall */
+  top: calc(50% + 1.6rem);
+  height: min(60dvh, 560px);
+  transform: translateY(-50%);
   right: calc(var(--frame-gutter) + clamp(0.7rem, 1.6vw, 1.4rem));
   width: 14px;
   pointer-events: none;
