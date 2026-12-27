@@ -9,8 +9,8 @@ const props = defineProps<{ slug: string }>()
 
 const REPO = 'raccoonhands1/raccoonware-personal-website'
 const REPO_ID = 'R_kgDOMc1MFQ'
-const CATEGORY = 'Comments'
-const CATEGORY_ID = ''           // filled in once Discussions + the category exist
+const CATEGORY = 'Announcements'   // only the owner and giscus can start threads
+const CATEGORY_ID = 'DIC_kwDOMc1MFc4DOded'
 
 const host = ref<HTMLElement | null>(null)
 
