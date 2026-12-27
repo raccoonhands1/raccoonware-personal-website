@@ -5,9 +5,9 @@ import { WORK } from '../../data/work'
 // SHOWCASE: one project at a time, front and centre, as a poster. The others
 // stand to either side on the inside of a cylinder, angled away and dimmed.
 //
-// Desktop: the section pins and scrolling the page turns the ring; drag it,
-// or click a side poster to bring it round. It always comes to rest on one.
-// Phones: no pinning; swipe sideways, with momentum, and it snaps.
+// The page scrolls past it normally. Sideways scrolling (trackpad, or
+// shift + wheel), dragging, swiping on phones, or clicking a side poster turns
+// the ring; it always comes to rest on one poster.
 
 // Titles fill the poster's width: CamelCase names break at the capital
 // (Neural / Nurse) and the size follows the longest piece (mono glyphs are
@@ -39,21 +39,33 @@ function barcode(title: string) {
 }
 
 // ---------- state ----------
-const root = ref<HTMLElement | null>(null)
+// The ring loops: the projects are laid out twice round it (so there are
+// neighbours on both sides even with four), and `offset` runs freely in
+// either direction; each card sits at its offset wrapped into the ring.
 const ring = ref<HTMLElement | null>(null)
-const offset = ref(0)          // which poster is centred, fractional while moving
+const cards = [...projects, ...projects].map((p, k) => ({ ...p, k, pi: k % N }))
+const M = cards.length
+const offset = ref(0)          // which card is centred, fractional while moving
 let target = 0                 // where offset is heading
 const cardW = ref(420)         // measured poster width, px
-const pinned = ref(true)       // desktop layout
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const current = computed(() => Math.max(0, Math.min(N - 1, Math.round(offset.value))))
+const mod = (a: number, n: number) => ((a % n) + n) % n
+const current = computed(() => mod(Math.round(offset.value), N))   // project index
 
 const STEP = 30                // degrees between posters on the ring
+const SPACING = 1.12           // poster widths between neighbours
 
-function posterStyle(i: number) {
-  const d = i - offset.value
+/** where card k sits relative to the centre, in cards, wrapped round the ring */
+function rel(k: number) {
+  let d = mod(k - offset.value, M)
+  if (d >= M / 2) d -= M
+  return d
+}
+
+function posterStyle(k: number) {
+  const d = rel(k)
   const phi = (d * STEP * Math.PI) / 180
-  const spacing = cardW.value * 1.12
+  const spacing = cardW.value * SPACING
   const R = spacing / (2 * Math.sin((STEP * Math.PI) / 360))
   const x = R * Math.sin(phi)
   const z = R * (1 - Math.cos(phi)) * 0.55
@@ -67,7 +79,7 @@ function posterStyle(i: number) {
   }
 }
 
-// ---------- the loop: ease offset toward target ----------
+// ---------- ease offset toward target ----------
 let raf = 0
 function frame() {
   const diff = target - offset.value
@@ -81,133 +93,113 @@ function frame() {
 }
 function kick() { if (!raf) raf = requestAnimationFrame(frame) }
 
-// ---------- desktop: page scroll turns the ring ----------
-function scrollRange() {
-  const el = root.value!
-  const top = el.getBoundingClientRect().top + window.scrollY
-  const travel = el.offsetHeight - window.innerHeight
-  return { top, travel, per: travel / Math.max(1, N - 1) }
+/** rest on a whole card */
+function settle(to: number) {
+  target = Math.round(to)
+  kick()
 }
 
+/** bring project i to the front the short way round */
+function go(i: number) {
+  const base = Math.round(target)
+  let step = mod(i - mod(base, N), N)
+  if (step > N / 2) step -= N
+  settle(base + step)
+}
+
+// ---------- sideways scroll turns the ring; vertical scroll passes by ----------
 let snapTimer = 0
-function onScroll() {
-  if (!pinned.value || !root.value) return
-  const { top, travel } = scrollRange()
-  const p = Math.max(0, Math.min(1, (window.scrollY - top) / Math.max(1, travel)))
-  target = p * (N - 1)
+function onWheel(e: WheelEvent) {
+  const dx = e.deltaX !== 0 ? e.deltaX : e.shiftKey ? e.deltaY : 0
+  if (!dx || Math.abs(dx) < Math.abs(e.shiftKey ? 0 : e.deltaY)) return   // vertical: the page's
+  e.preventDefault()
+  const unit = e.deltaMode === 1 ? 40 : 1                           // lines -> px
+  target += (dx * unit) / (cardW.value * SPACING)
   kick()
   clearTimeout(snapTimer)
-  if (!dragging) snapTimer = window.setTimeout(snapScroll, 160)
-}
-
-// come to rest on a poster: nudge the page to the nearest one
-function snapScroll() {
-  if (!pinned.value || !root.value) return
-  const { top, travel, per } = scrollRange()
-  const y = window.scrollY
-  if (y < top - 2 || y > top + travel + 2) return   // only while pinned
-  const i = Math.round((y - top) / per)
-  const to = top + i * per
-  if (Math.abs(to - y) > 2) window.scrollTo({ top: to, behavior: reduced ? 'auto' : 'smooth' })
-}
-
-function go(i: number) {
-  if (pinned.value && root.value) {
-    const { top, per } = scrollRange()
-    window.scrollTo({ top: top + i * per, behavior: reduced ? 'auto' : 'smooth' })
-  } else {
-    target = Math.max(0, Math.min(N - 1, i))
-    kick()
-  }
+  snapTimer = window.setTimeout(() => settle(target), 140)
 }
 
 // ---------- drag (desktop) / swipe (phones) ----------
-let dragging = false
-let moved = 0
-let startX = 0, lastX = 0, lastT = 0, vel = 0, startOffset = 0, startScroll = 0
+// The ring only takes the pointer once it has really moved, so a plain click
+// still lands on the poster underneath.
+let down = false, dragging = false, moved = 0
+let startX = 0, lastX = 0, lastT = 0, vel = 0, startOffset = 0
 
 function onDown(e: PointerEvent) {
   if (e.pointerType === 'mouse' && e.button !== 0) return
-  dragging = true
+  down = true
+  dragging = false
   moved = 0
   startX = lastX = e.clientX
   lastT = performance.now()
   vel = 0
   startOffset = offset.value
-  startScroll = window.scrollY
-  ring.value?.setPointerCapture(e.pointerId)
 }
 
 function onMove(e: PointerEvent) {
-  if (!dragging) return
+  if (!down) return
   const now = performance.now()
   const dx = e.clientX - startX
   moved = Math.max(moved, Math.abs(dx))
+  if (!dragging && moved > 6) {
+    dragging = true
+    ring.value?.setPointerCapture(e.pointerId)
+  }
   vel = (e.clientX - lastX) / Math.max(1, now - lastT)   // px per ms
   lastX = e.clientX
   lastT = now
-  const cards = -dx / (cardW.value * 1.12)
-  if (pinned.value) {
-    const { per } = scrollRange()
-    window.scrollTo({ top: startScroll + cards * per, behavior: 'auto' })
-  } else {
-    target = Math.max(-0.35, Math.min(N - 0.65, startOffset + cards))
-    offset.value = target
-  }
+  if (!dragging) return
+  target = startOffset - dx / (cardW.value * SPACING)
+  offset.value = target
 }
 
 function onUp(e: PointerEvent) {
-  if (!dragging) return
+  if (!down) return
+  down = false
+  if (!dragging) return            // a click: the poster's own handler runs
   dragging = false
   ring.value?.releasePointerCapture?.(e.pointerId)
-  if (moved < 6) return            // a click; the poster's own handler runs
-  const fling = (-vel * 180) / (cardW.value * 1.12)   // momentum, in posters
-  const i = Math.max(0, Math.min(N - 1, Math.round(offset.value + fling)))
-  go(i)
+  const fling = (-vel * 180) / (cardW.value * SPACING)   // momentum, in cards
+  settle(offset.value + Math.max(-1.5, Math.min(1.5, fling)))
 }
 
-function onPosterClick(i: number, e: MouseEvent) {
-  if (moved >= 6) { e.preventDefault(); return }   // the end of a drag
-  if (i !== current.value) { e.preventDefault(); go(i) }
+function onPosterClick(k: number, e: MouseEvent) {
+  if (moved > 6) { e.preventDefault(); return }   // the end of a drag
+  const d = Math.round(rel(k))
+  if (d !== 0) { e.preventDefault(); settle(Math.round(target) + d) }
 }
 
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'ArrowRight') go(Math.min(N - 1, current.value + 1))
-  else if (e.key === 'ArrowLeft') go(Math.max(0, current.value - 1))
+  if (e.key === 'ArrowRight') settle(Math.round(target) + 1)
+  else if (e.key === 'ArrowLeft') settle(Math.round(target) - 1)
 }
 
 // ---------- layout ----------
 function measure() {
-  pinned.value = window.matchMedia('(min-width: 701px) and (pointer: fine)').matches
   const el = ring.value?.querySelector<HTMLElement>('.poster')
   if (el) cardW.value = el.offsetWidth
-  onScroll()
 }
 
 onMounted(() => {
   measure()
-  window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', measure)
+  // passive: false so a sideways scroll can be kept from scrolling the page
+  ring.value?.addEventListener('wheel', onWheel, { passive: false })
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', measure)
+  ring.value?.removeEventListener('wheel', onWheel)
   cancelAnimationFrame(raf)
   clearTimeout(snapTimer)
 })
 </script>
 
 <template>
-  <section
-    ref="root"
-    class="work"
-    :class="{ 'work--pinned': pinned }"
-    :style="pinned ? { height: `calc(100dvh + ${(N - 1) * 60}dvh)` } : undefined"
-  >
+  <section class="work">
     <div class="stage">
       <header class="work__head">
         <h2>SHOWCASE</h2>
-        <span class="work__hint">{{ pinned ? 'SCROLL * DRAG * CLICK' : 'SWIPE' }}</span>
       </header>
 
       <div
@@ -223,13 +215,13 @@ onBeforeUnmount(() => {
         @keydown="onKey"
       >
         <article
-          v-for="(p, i) in projects"
-          :key="p.title"
+          v-for="p in cards"
+          :key="p.k"
           class="poster"
-          :class="{ 'poster--on': i === current }"
-          :style="posterStyle(i)"
-          :aria-hidden="i !== current"
-          @click="onPosterClick(i, $event)"
+          :class="{ 'poster--on': Math.abs(rel(p.k)) < 0.5 }"
+          :style="posterStyle(p.k)"
+          :aria-hidden="Math.abs(rel(p.k)) >= 0.5"
+          @click="onPosterClick(p.k, $event)"
         >
           <div class="poster__top">
             <span>{{ p.no }} / {{ pad(N) }}</span>
@@ -269,7 +261,7 @@ onBeforeUnmount(() => {
               :href="p.href"
               target="_blank"
               rel="noopener"
-              :tabindex="i === current ? 0 : -1"
+              :tabindex="Math.abs(rel(p.k)) < 0.5 ? 0 : -1"
             >VISIT ↗</a>
           </div>
         </article>
@@ -300,16 +292,11 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--page-ink);
 }
 
-/* desktop: the stage holds still while the page scroll turns the ring */
+/* about a screen tall, so the current poster sits front and centre */
 .stage {
   display: flex;
   flex-direction: column;
-}
-
-.work--pinned .stage {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
+  height: clamp(560px, 100dvh, 960px);
 }
 
 .work__head {
@@ -326,11 +313,6 @@ onBeforeUnmount(() => {
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--page-ink-strong);
-}
-
-.work__hint {
-  font-size: clamp(0.6rem, 0.75vw, 0.72rem);
-  letter-spacing: 0.22em;
 }
 
 /* ---------- the ring ---------- */
@@ -350,10 +332,7 @@ onBeforeUnmount(() => {
 
 .ring:active { cursor: grabbing; }
 
-.work:not(.work--pinned) .ring {
-  height: calc(72vw * 4 / 3 + 3rem);
-  flex: none;
-}
+
 
 /* ---------- a poster ---------- */
 
@@ -532,6 +511,8 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 700px) {
+  .stage { height: auto; }
+  .ring { height: calc(72vw * 4 / 3 + 3rem); flex: none; }
   .work__index { grid-template-columns: 1fr 1fr; }
   .work__index button { border-bottom: 1px solid var(--page-ink); font-size: 0.68rem; }
   .work__index button:nth-child(2n) { border-right: 0; }
