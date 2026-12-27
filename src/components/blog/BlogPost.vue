@@ -28,7 +28,7 @@ watch(post, (p) => {
         <h1>{{ post.title }}</h1>
         <div class="post__meta">
           <span>{{ stamp(post.date) }}</span>
-          <span>{{ post.minutes }} MIN READ</span>
+          <span class="post__time">{{ post.minutes }} MIN READ</span>
           <span v-if="post.draft" class="post__draft">DRAFT</span>
         </div>
       </header>
@@ -114,6 +114,8 @@ watch(post, (p) => {
   font-size: clamp(0.62rem, 0.8vw, 0.78rem);
   letter-spacing: 0.16em;
 }
+
+.post__time { margin-left: auto; }   /* date left, reading time right */
 
 .post__draft {
   padding: 0 0.4em;
