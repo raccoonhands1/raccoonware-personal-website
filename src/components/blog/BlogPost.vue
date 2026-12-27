@@ -104,7 +104,7 @@ watch(post, (p) => {
   line-height: 0.92;
   letter-spacing: -0.055em;
   text-transform: uppercase;
-  color: var(--page-ink-strong);
+  color: var(--color-white);   /* same as the body text */
 }
 
 .post__meta {
