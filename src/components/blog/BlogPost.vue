@@ -80,17 +80,15 @@ watch(post, (p) => {
 
       <Comments :slug="post.slug" />
 
-      <nav class="post__nav" aria-label="More posts">
+      <nav v-if="older || newer" class="post__nav" :class="{ 'post__nav--one': !(older && newer) }" aria-label="More posts">
         <RouterLink v-if="older" :to="`/blog/${older.slug}`" class="post__step">
           <span>← OLDER</span>
           <strong>{{ older.title }}</strong>
         </RouterLink>
-        <span v-else class="post__step post__step--none" />
         <RouterLink v-if="newer" :to="`/blog/${newer.slug}`" class="post__step post__step--next">
           <span>NEWER →</span>
           <strong>{{ newer.title }}</strong>
         </RouterLink>
-        <span v-else class="post__step post__step--none" />
       </nav>
     </article>
 
@@ -362,7 +360,7 @@ watch(post, (p) => {
 }
 
 .post__step + .post__step { border-left: 1px solid var(--page-ink); }
-.post__nav { border-inline: 1px solid var(--page-ink); }
+.post__nav--one { grid-template-columns: 1fr; }
 .post__step--next { text-align: right; }
 
 .post__step span {
