@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PageShell from '../layout/PageShell.vue'
+import BlogBar from './BlogBar.vue'
 import { posts, stamp } from '../../blog/posts'
 
 // The blog as a ledger: one ruled row per post, newest first, grouped by year.
@@ -17,8 +18,8 @@ const years = computed(() => {
 
 <template>
   <PageShell>
+    <BlogBar />
     <section class="blog">
-      <RouterLink to="/" class="blog__home">← CLAYTON CRUSE</RouterLink>
       <header class="blog__head">
         <h1>BLOG</h1>
         <span class="blog__count">{{ posts.length }} {{ posts.length === 1 ? 'POST' : 'POSTS' }}</span>
@@ -49,22 +50,6 @@ const years = computed(() => {
 .blog {
   font-family: var(--font-mono);
   color: var(--page-ink);
-}
-
-.blog__home {
-  display: inline-block;
-  margin: clamp(1rem, 3vh, 1.6rem) clamp(0.85rem, 2vw, 1.6rem) 0;
-  color: var(--page-ink);
-  text-decoration: none;
-  font-size: clamp(0.62rem, 0.8vw, 0.78rem);
-  font-weight: 700;
-  letter-spacing: 0.22em;
-}
-
-.blog__home:hover,
-.blog__home:focus-visible {
-  background: var(--color-pure-black);
-  color: var(--page-bg);
 }
 
 .blog__head {

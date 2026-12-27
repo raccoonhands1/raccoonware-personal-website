@@ -191,8 +191,8 @@ availability, location, or clients.
 - Every route renders inside `PageShell`
   (`src/components/layout/`): the black outer border, the red field, and the
   brand cursor. The border around the whole page is non-negotiable.
-- Every page except the blog starts with `SiteBar` (the blog has only a
-  quiet ← CLAYTON CRUSE link home): the site's own pages in one cell (bold; the active page's cell stays filled black) and external profiles as monochrome
+- Every page except the blog starts with `SiteBar` (the blog has its own bar:
+  just the cat mark, home, in a cell on the right): the site's own pages in one cell (bold; the active page's cell stays filled black) and external profiles as monochrome
   icons (`SocialIcon`) in a separate cell. The footer repeats the icons as
   a row of cells.
   Both cells split into equal full-height quarters (one per page, one per
