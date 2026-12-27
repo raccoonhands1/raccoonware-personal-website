@@ -22,7 +22,7 @@ watch(post, (p) => {
 <template>
   <PageShell>
     <BlogBar />
-    <article v-if="post" class="post">
+    <article v-if="post" class="post dark-zone">
       <header class="post__head">
         <RouterLink to="/blog" class="post__back">← ALL POSTS</RouterLink>
         <h1>{{ post.title }}</h1>
@@ -50,7 +50,7 @@ watch(post, (p) => {
       </nav>
     </article>
 
-    <section v-else class="post post--missing">
+    <section v-else class="post post--missing dark-zone">
       <h1>NO SUCH POST.</h1>
       <RouterLink to="/blog" class="post__back">← ALL POSTS</RouterLink>
     </section>
@@ -58,13 +58,25 @@ watch(post, (p) => {
 </template>
 
 <style scoped>
+/* Built to be read: dark page, light body text, one centred column. The
+   title, headings and links keep the red. */
 .post {
+  min-height: calc(100dvh - var(--frame-gutter) * 2 - 3.2rem);
   font-family: var(--font-mono);
   color: var(--page-ink);
+  background: var(--page-bg);
+}
+
+.post__head,
+.prose,
+.post__nav {
+  box-sizing: border-box;
+  width: min(100%, 48rem);
+  margin-inline: auto;
 }
 
 .post__head {
-  padding: clamp(1.2rem, 4vh, 2.5rem) clamp(0.85rem, 2vw, 1.6rem) clamp(1rem, 3vh, 1.6rem);
+  padding: clamp(2rem, 7vh, 4.5rem) clamp(1rem, 3vw, 2rem) clamp(1.2rem, 3vh, 1.8rem);
   border-bottom: 1px solid var(--page-ink);
 }
 
@@ -80,14 +92,14 @@ watch(post, (p) => {
 
 .post__back:hover,
 .post__back:focus-visible {
-  background: var(--color-pure-black);
+  background: var(--page-ink);
   color: var(--page-bg);
 }
 
 .post h1 {
   margin: 0 0 1.2rem;
   max-width: 20ch;
-  font-size: clamp(2rem, 6.5vw, 5.5rem);
+  font-size: clamp(2rem, 5.5vw, 4.2rem);
   font-weight: 800;
   line-height: 0.92;
   letter-spacing: -0.055em;
@@ -111,10 +123,10 @@ watch(post, (p) => {
 /* ---------- the body ---------- */
 
 .prose {
-  max-width: 68ch;
-  padding: clamp(1.4rem, 4vh, 2.6rem) clamp(0.85rem, 2vw, 1.6rem) clamp(2rem, 6vh, 4rem);
-  font-size: clamp(0.86rem, 1vw, 1rem);
-  line-height: 1.8;
+  padding: clamp(1.6rem, 5vh, 3rem) clamp(1rem, 3vw, 2rem) clamp(2.4rem, 8vh, 5rem);
+  color: var(--color-white);
+  font-size: clamp(0.95rem, 1.05vw, 1.05rem);
+  line-height: 1.85;
 }
 
 .prose :deep(p) { margin: 0 0 1.3em; }
@@ -145,18 +157,20 @@ watch(post, (p) => {
   text-underline-offset: 3px;
 }
 
+.prose :deep(a) { color: var(--page-ink); }
+
 .prose :deep(a:hover) {
-  background: var(--color-pure-black);
+  background: var(--page-ink);
   color: var(--page-bg);
   text-decoration: none;
 }
 
-.prose :deep(strong) { font-weight: 800; }
+.prose :deep(strong) { font-weight: 800; color: var(--color-pure-white); }
 
 .prose :deep(code) {
   padding: 0.05em 0.35em;
-  background: var(--color-pure-black);
-  color: var(--page-bg);
+  background: rgb(198 198 198 / 0.12);
+  color: var(--color-pure-white);
   font-size: 0.9em;
 }
 
@@ -166,7 +180,8 @@ watch(post, (p) => {
   padding: 1.1em 1.2em;
   overflow-x: auto;
   background: var(--color-pure-black);
-  color: var(--page-bg);
+  border: 1px solid var(--page-ink);
+  color: var(--color-white);
   font-size: 0.86em;
   line-height: 1.6;
 }
@@ -187,7 +202,7 @@ watch(post, (p) => {
 .prose :deep(blockquote) {
   margin: 1.6em 0;
   padding: 0.2em 0 0.2em 1.2em;
-  border-left: 3px solid var(--color-pure-black);
+  border-left: 3px solid var(--page-ink);
   font-style: italic;
 }
 
@@ -228,6 +243,7 @@ watch(post, (p) => {
 }
 
 .post__step + .post__step { border-left: 1px solid var(--page-ink); }
+.post__nav { border-inline: 1px solid var(--page-ink); }
 .post__step--next { text-align: right; }
 
 .post__step span {
@@ -244,7 +260,7 @@ watch(post, (p) => {
 
 a.post__step:hover,
 a.post__step:focus-visible {
-  background: var(--color-pure-black);
+  background: var(--page-ink);
   color: var(--page-bg);
 }
 

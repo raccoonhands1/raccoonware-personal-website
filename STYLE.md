@@ -165,8 +165,9 @@ annotated. They are **not** decoration draped over the content.
   projects sits below.
 - BLOG (`/blog`, `src/components/blog/`) is a ledger: ruled rows grouped by
   year (date, title, summary, minutes), hover inverts a row. Posts are
-  Markdown files in `src/posts/` (see its README); `/blog/<slug>` sets the
-  post in a 68ch column with older/newer cells at the end.
+  Markdown files in `src/posts/` (see its README); `/blog/<slug>` is built to be
+  read: dark page, light grey body text, red title/headings/links, one
+  centred ~48rem column, older/newer cells at the end.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
