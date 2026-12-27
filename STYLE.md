@@ -158,10 +158,15 @@ annotated. They are **not** decoration draped over the content.
   of a cylinder: the current one faces you, front and centre; its neighbours
   angle away and fall into shade. Each poster is red with black type (the
   hero's ink): number, status, cat mark, the name set to fill the width,
-  one line, a double-ruled award stamp, spec rows, barcode. Desktop: the
-  section pins and page scroll turns the ring; drag or click a side poster
-  too; it always comes to rest on one. Phones: swipe sideways with momentum;
-  the next poster peeks in at the edge. An index of all projects sits below.
+  one line, a double-ruled award stamp, spec rows, barcode. The ring loops.
+  The page scrolls past it normally; sideways scroll (trackpad, shift+wheel),
+  drag, swipe, or clicking a side poster turns it, and it always comes to rest
+  on one. On phones the next poster peeks in at the edge. An index of all
+  projects sits below.
+- BLOG (`/blog`, `src/components/blog/`) is a ledger: ruled rows grouped by
+  year (date, title, summary, minutes), hover inverts a row. Posts are
+  Markdown files in `src/posts/` (see its README); `/blog/<slug>` sets the
+  post in a 68ch column with older/newer cells at the end.
 - Interactivity is pointer-driven and continuous — the Rive cat tracking the
   cursor is the model. No click-to-reveal.
 - Honour `prefers-reduced-motion: reduce`: stop the tickers, hold the art.
