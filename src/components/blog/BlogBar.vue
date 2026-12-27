@@ -2,6 +2,9 @@
 import { resume } from '../../data/resume'
 import SocialIcon from '../layout/SocialIcon.vue'
 
+/** on a post page: show the way back to the list */
+defineProps<{ back?: boolean }>()
+
 // The blog's own top bar: the cat mark (home) on the left, the social icons
 // on the right. Same band, hairlines and top-down hover fill as the site bar.
 const links = [
@@ -20,6 +23,11 @@ const CAT = 'M3.2 4.6 C6.6 5.4 9.2 7.2 11 9.4 C14.2 8.8 17.8 8.8 21 9.4 C22.8 7.
       <span class="bbar__fill" aria-hidden="true">
         <svg viewBox="0 0 32 32"><path fill-rule="evenodd" :d="CAT" /></svg>
       </span>
+    </RouterLink>
+
+    <RouterLink v-if="back" to="/blog" class="bbar__back">
+      ← ALL POSTS
+      <span class="bbar__fill" aria-hidden="true">← ALL POSTS</span>
     </RouterLink>
 
     <nav class="bbar__links" aria-label="Elsewhere">
@@ -51,6 +59,25 @@ const CAT = 'M3.2 4.6 C6.6 5.4 9.2 7.2 11 9.4 C14.2 8.8 17.8 8.8 21 9.4 C22.8 7.
   height: clamp(2.8rem, 4.4vh, 3.2rem);
   border-right: 1px solid var(--page-ink);
   color: var(--color-pure-black);
+}
+
+.bbar__back {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0 clamp(1rem, 2vw, 1.6rem);
+  margin-right: auto;
+  border-right: 1px solid var(--page-ink);
+  color: var(--page-ink);
+  text-decoration: none;
+  font-size: clamp(0.62rem, min(0.95vw, 1.6vh), 0.9rem);
+  font-weight: 400;
+  letter-spacing: 0.22em;
+}
+
+.bbar__back:hover .bbar__fill,
+.bbar__back:focus-visible .bbar__fill {
+  clip-path: inset(0);
 }
 
 .bbar__links {

@@ -21,10 +21,9 @@ watch(post, (p) => {
 
 <template>
   <PageShell>
-    <BlogBar />
+    <BlogBar back />
     <article v-if="post" class="post dark-zone">
       <header class="post__head">
-        <RouterLink to="/blog" class="post__back">← ALL POSTS</RouterLink>
         <h1>{{ post.title }}</h1>
         <div class="post__meta">
           <span>{{ stamp(post.date) }}</span>
