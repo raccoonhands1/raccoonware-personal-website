@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import RiveCanvas from '../rive/RiveCanvas.vue'
 import SiteBar from '../layout/SiteBar.vue'
 import Ticker from './Ticker.vue'
+import MusicPlayer from './MusicPlayer.vue'
 
 // Intro runs as a chain: the cat's own entrance plays inside the .riv (it
 // pops in while its bolts strike out from their tips), then the ruler spins
@@ -67,13 +68,19 @@ function onScroll() {
   })
 }
 
-/** Whatever you're building right now — swap this one line to update the bar. */
-const currentProject = 'Contract project'
-
 // One line now, so no index numbers.
 const statement = [
   { index: '', text: 'BUILD SOMETHING BETTER.' },
 ]
+
+/** Nothing to show (no Last.fm set up, or it's down): leave the space empty. */
+const hasMusic = ref(true)
+
+const narrow = window.matchMedia('(max-width: 700px)')   // the phone layout, below
+const phone = ref(narrow.matches)
+const onNarrow = () => (phone.value = narrow.matches)
+onMounted(() => narrow.addEventListener('change', onNarrow))
+onBeforeUnmount(() => narrow.removeEventListener('change', onNarrow))
 
 const ticker = [
   'SOFTWARE ENGINEER',
@@ -113,11 +120,11 @@ const ticker = [
           <span class="statement__text">{{ line.text }}</span>
         </li>
       </ol>
-      </div>
 
-      <div class="col__say">
-        <p>Software engineer.</p>
-        <p>Currently building <span class="arrow">→</span> <b>{{ currentProject }}</b></p>
+      <!-- phones: moved (not remounted, so a song survives rotating) below the cat -->
+      <Teleport defer to="#hero-foot" :disabled="!phone">
+        <MusicPlayer v-if="hasMusic" class="music" @empty="hasMusic = false" />
+      </Teleport>
       </div>
     </div>
 
@@ -134,6 +141,8 @@ const ticker = [
       />
       <span class="art__caption">FIG. 01 — LIGHTNING CAT<a class="art__fn" href="#fn-illustration" aria-label="Footnote: original illustration">†</a></span>
     </div>
+
+    <div id="hero-foot" class="foot" />
   </section>
 </template>
 
@@ -202,11 +211,13 @@ const ticker = [
 
 /* ...and its bands strike on one by one once it has arrived. */
 .col > *,
+.foot,
 .art__caption {
   opacity: 0;
 }
 
 .hero--ready .col > *,
+.hero--ready .foot,
 .hero--ready .art__caption {
   animation: flicker-in 460ms steps(1, end) both;
 }
@@ -221,7 +232,8 @@ const ticker = [
 .hero--ready .col > *:nth-child(8) { animation-delay: 1190ms; }
 
 /* The plate caption strikes in with the rest of the copy. */
-.hero--ready .art__caption { animation-delay: 980ms; }
+.hero--ready .art__caption,
+.hero--ready .foot { animation-delay: 980ms; }
 
 @keyframes flicker-in {
   0%, 8%    { opacity: 0; }
@@ -243,6 +255,7 @@ const ticker = [
   .ruler,
   .ruler__label,
   .col > *,
+  .foot,
   .art__caption {
     opacity: 1;
     transform: none;
@@ -285,6 +298,7 @@ const ticker = [
 /* ---------- left column ---------- */
 
 .col {
+  container-type: inline-size;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -298,20 +312,17 @@ const ticker = [
   flex: 0 0 auto;
 }
 
-/* ---------- centred name + statement ---------- */
+/* ---------- name + statement ---------- */
 
-/* Takes the column's slack and centres the name and statement in it
-   vertically; left-aligned on the column's padding. */
+/* Takes the column's slack; the type sits at the top, under the ticker. */
 .col__center {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: flex-start;
   gap: clamp(0.6rem, 2.5vh, 1.6rem);
-  padding: 0 clamp(0.85rem, 2vw, 1.6rem);
-  border-bottom: 1px solid var(--page-ink);
+  padding: 2vh clamp(0.85rem, 2vw, 1.6rem) 2.5vh;
 }
 
 .col__center .name {
@@ -333,7 +344,9 @@ const ticker = [
   display: flex;
   flex-direction: column;
   line-height: 0.92;
-  font-size: clamp(1.6rem, min(8.2vw, 12vh), 8rem);
+  /* Sized to the column (.col is the container) so CLAYTON spans it; the vh
+     cap keeps short windows from overflowing. */
+  font-size: min(23.5cqi, 24vh);
   font-weight: 800;
   letter-spacing: -0.055em;
   color: var(--page-ink-strong);
@@ -371,33 +384,25 @@ const ticker = [
 }
 
 .statement__text {
-  font-size: clamp(0.8rem, min(2.4vw, 3.8vh), 2.1rem);
+  font-size: min(7cqi, 7.2vh);
   font-weight: 800;
   letter-spacing: -0.045em;
   line-height: 1.15;
   white-space: nowrap;
 }
 
-/* ---------- tagline ---------- */
+/* ---------- last played ---------- */
 
-.col__say {
-  flex: 0 0 auto;
+/* Runs the full width of the column and stands on the page frame. */
+.music {
+  flex: 1 1 0;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 0.3rem;
-  padding: clamp(0.5rem, 1.4vh, 0.9rem) clamp(0.85rem, 2vw, 1.6rem);
-  font-size: clamp(0.58rem, min(0.95vw, 1.6vh), 0.92rem);
-  line-height: 1.35;
+  align-self: stretch;
+  margin: 0 calc(-1 * clamp(0.85rem, 2vw, 1.6rem));
 }
 
-.col__say p {
-  margin: 0;
-}
-
-.arrow {
-  font-weight: 700;
+.col__center:has(.music) {
+  padding-bottom: 0;
 }
 
 /* ---------- the cat ---------- */
@@ -441,6 +446,11 @@ const ticker = [
   letter-spacing: 0.2em;
 }
 
+/* where the music player goes on phones */
+.foot {
+  display: none;
+}
+
 /* ---------- narrow ---------- */
 
 @media (max-width: 900px) {
@@ -466,7 +476,7 @@ const ticker = [
 @media (max-width: 700px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
   .col {
@@ -480,17 +490,23 @@ const ticker = [
     padding: 1.4rem 1rem 1.2rem;
   }
 
+  .foot {
+    display: block;
+    position: relative;   /* over the art */
+  }
+
+  /* only the card takes up room; the record and tab overlap the cat's space */
+  .music {
+    height: 8rem;
+    margin: -3.4rem 0 0;
+  }
+
   .name {
     font-size: clamp(2.6rem, 14vw, 4.2rem);
   }
 
   .statement__text {
     font-size: clamp(1rem, 5vw, 1.3rem);
-  }
-
-  .col__say {
-    padding: 0.7rem 1rem;
-    font-size: 0.8rem;
   }
 }
 </style>

@@ -64,14 +64,14 @@ annotated. They are **not** decoration draped over the content.
   `--color-pure-black`** — no fill-and-outline treatment. The name reads as one
   heavy black mass against the red, the way the statement type does. Sized to
   the content column, never run full-bleed under the artwork.
-- Uppercase for anything structural. Sentence case is allowed only in the
-  tagline cell, where it reads as a human aside.
+- Uppercase for anything structural. Sentence case is allowed only in song
+  titles and artist names, which keep their own.
 
 ## 4. Layout
 
 - **Two columns, not full-bleed bands.** A ruler strip on the outside edge,
   then a content column of stacked bands (bar → ticker → name → statement →
-  tagline) each divided by a hairline, then the
+  music player) each divided by a hairline, then the
   artwork owning the entire opposite side, floor to ceiling.
 - Display type sits **inside the content column**, sized to that column. Do not
   run a wordmark across the full width underneath the artwork — the art gets an
@@ -163,6 +163,16 @@ annotated. They are **not** decoration draped over the content.
   drag, swipe, or clicking a side poster turns it, and it always comes to rest
   on one. On phones the next poster peeks in at the edge. An index of all
   projects sits below.
+- The hero's music player (`MusicPlayer.vue`): a black card with a record
+  hanging over its top edge. On play the record rises while easing up to
+  33 1/3, then turns at a steady speed; a thick progress line is drawn out of
+  its side. The LAST LISTENED tab stands on the card's top edge only while the
+  song is at 0%; on play it lifts off as a capsule, runs along the bar's path
+  and is absorbed. Pause eases the record out within a third of a second and it stays
+  wherever it stopped; next/previous gives it a shove. Dragging the record
+  scratches: the song follows the hand, backwards too. Space plays and
+  pauses. No Last.fm set up, or
+  Last.fm down: no player, and the space stays empty.
 - BLOG (`/blog`, `src/components/blog/`) is a ledger: ruled rows grouped by
   year (date, title, summary, minutes), hover inverts a row. Posts are
   Markdown files in `src/posts/` (see its README); `/blog/<slug>` is built to be
@@ -200,7 +210,7 @@ availability, location, or clients.
   icon); hovering one fills it black from the top down and turns its text or
   icon red.
 - Phones (≤700px): the hero stacks (bar, name and statement, then the cat
-  filling the rest of the screen); awards become one tall column with the
+  filling the rest of the screen, with the music player along the bottom); awards become one tall column with the
   strand zig-zagging between plaques; the boxes go single-column below 900px;
   the footer's SAY HI. drops below the tail onto the red. Body text on phones
   never goes below ~10.5px.
