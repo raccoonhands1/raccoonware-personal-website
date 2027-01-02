@@ -48,7 +48,7 @@ watch(post, (p) => {
     <article v-if="post" class="post dark-zone">
       <header class="post__head">
         <RouterLink to="/blog" class="post__back">← ALL POSTS</RouterLink>
-        <h1>{{ post.title }}</h1>
+        <h1 class="copyable">{{ post.title }}</h1>
         <div class="post__meta">
           <span>{{ stamp(post.date) }}</span>
           <span class="post__time">
@@ -60,7 +60,7 @@ watch(post, (p) => {
       </header>
 
       <!-- eslint-disable-next-line vue/no-v-html: rendered from our own escaped Markdown -->
-      <div ref="body" class="prose" v-html="post.html" />
+      <div ref="body" class="prose copyable" v-html="post.html" />
 
       <div
         class="gauge"

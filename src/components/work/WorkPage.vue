@@ -47,9 +47,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <article :key="project.title" class="show">
               <div class="show__text">
                 <span class="show__no">CH {{ pad(index + 1) }} * {{ project.status }}</span>
-                <h2>{{ project.title }}</h2>
-                <p>{{ project.line }}</p>
-                <dl class="show__specs">
+                <h2 class="copyable">{{ project.title }}</h2>
+                <p class="copyable">{{ project.line }}</p>
+                <dl class="show__specs copyable">
                   <div v-for="[k, v] in project.specs" :key="k">
                     <dt>{{ k }}</dt>
                     <dd>{{ v }}</dd>

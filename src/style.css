@@ -93,6 +93,18 @@ button {
     }
 }
 
+/* Dragging across the page shouldn't highlight headings, tickers and labels.
+   Text worth copying opts back in with .copyable. */
+.landing {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.landing :is(.copyable, input, textarea, [contenteditable]) {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
 #app {
     width: 100%;
     min-height: 100vh;

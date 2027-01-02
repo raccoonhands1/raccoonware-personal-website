@@ -14,7 +14,7 @@ const { contact } = resume
 
       <header class="head">
         <h1>RESUME</h1>
-        <p class="head__meta">
+        <p class="head__meta copyable">
           <span>{{ contact.name }}</span>
           <span>{{ contact.location }}</span>
           <span>{{ contact.phone }}</span>
@@ -24,7 +24,7 @@ const { contact } = resume
 
       <section class="band">
         <h2><span>01</span> PROJECTS</h2>
-        <ol class="rows">
+        <ol class="rows copyable">
           <li v-for="project in resume.experience" :key="project.title">
             <h3>{{ project.title }}</h3>
             <ul>
@@ -42,7 +42,7 @@ const { contact } = resume
 
       <section class="band">
         <h2><span>02</span> AWARDS</h2>
-        <ol class="list">
+        <ol class="list copyable">
           <li v-for="(award, i) in resume.achievements" :key="award">
             <span class="list__index">{{ pad(i) }}</span>{{ award }}
           </li>
@@ -52,14 +52,14 @@ const { contact } = resume
       <div class="split">
         <section class="band">
           <h2><span>03</span> SKILLS</h2>
-          <div class="tags">
+          <div class="tags copyable">
             <span v-for="skill in resume.technicalSkills" :key="skill">{{ skill }}</span>
           </div>
         </section>
 
         <section class="band">
           <h2><span>04</span> COURSES</h2>
-          <ul class="list">
+          <ul class="list copyable">
             <li v-for="course in resume.relevantCourses" :key="course">{{ course }}</li>
           </ul>
         </section>
@@ -68,14 +68,14 @@ const { contact } = resume
       <div class="split">
         <section class="band">
           <h2><span>05</span> EDUCATION</h2>
-          <ul class="list">
+          <ul class="list copyable">
             <li v-for="edu in resume.education" :key="edu">{{ edu }}</li>
           </ul>
         </section>
 
         <section class="band">
           <h2><span>06</span> INTERESTS</h2>
-          <ul class="list">
+          <ul class="list copyable">
             <li v-for="interest in resume.interests" :key="interest">{{ interest }}</li>
           </ul>
         </section>
@@ -211,6 +211,8 @@ const { contact } = resume
 }
 
 .list__index {
+  -webkit-user-select: none;   /* just decoration */
+  user-select: none;
   flex: none;
   font-size: 0.85em;
   letter-spacing: 0.1em;
